@@ -125,17 +125,29 @@ Transform the legacy vanilla HTML/JavaScript PRNG toolkit into a high-performanc
 
 ---
 
-## 6. Next Steps & Prompt for New Chat
+## 6. Live Production URLs & Deployment State
+
+- **PRNG Toolkit Live Application (Vercel)**:
+  `https://prng-toolkit.vercel.app`
+  (Deployment: `https://prng-toolkit-773758w73-sharkintheatlantis-5043s-projects.vercel.app`)
+  Configured with `vercel.json` framework preset `nextjs`.
+- **Personal Portfolio Live Site (Cloudflare Pages)**:
+  `https://benedictpepper.xyz`
+  (Direct Pages Domain: `https://personal-website-nextjs-8n7.pages.dev`)
+  Deployed with latest 1920x1080 sterile screenshots and updated project description.
+
+---
+
+## 7. Next Steps & Prompt for New Chat
 
 ### Planned Next Steps
 - Implement additional advanced statistical tests if needed (e.g., Matrix Rank test, Approximate Entropy, Discrete Fourier Transform spectral test).
-- Verify GitHub account unflagging status.
+- Verify GitHub account unflagging status with GitHub Support.
 - Expand PRNG algorithm library if requested (e.g., ChaCha20 stream cipher mode, SplitMix64).
-- Production deployment of `PRNG-Toolkit` to Vercel production domain.
 
 ### Prompt to Continue in New Chat
 ```text
 Continue development on PRNG-Toolkit and personal portfolio.
-Please refer to the session handoff artifact 'session_handoff.md' for complete architectural context, constraints (strictly zero emojis, strictly zero em dashes, sterile scientific design, authentic bilingual ID/EN), and current deployment state.
-Both PRNG-Toolkit (port 3040) and personal-website-nextjs are synchronized on main.
+Please refer to SESSION_HANDOFF.md in PRNG-Toolkit for full architectural context, constraints (strictly zero emojis, strictly zero em dashes, sterile scientific design, authentic bilingual ID/EN), and live deployment states (https://prng-toolkit.vercel.app and https://benedictpepper.xyz).
+Both PRNG-Toolkit and personal-website-nextjs are synchronized on main.
 ```
