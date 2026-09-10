@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { PRNGAlgorithm, LCGParams } from "../lib/prng/algorithms";
+import { WorkerInMessage, WorkerOutMessage, WorkerCompleteMessage } from "../workers/prng.worker";
+
+export interface UsePRNGWorkerState {
+  isComputing: boolean;
+  progress: number;
+  stage: string;
+  result: WorkerCompleteMessage | null;
+  error: string | null;
+}
+
+export function usePRNGWorker() {
+  const workerRef = useRef<Worker | null>(null);
+  const [state, setState] = useState<UsePRNGWorkerState>({
+    isComputing: false,
+    progress: 0,
+    stage: "",
+    result: null,
+    error: null
+  });
+
+  const initWorker = useCallback(() => {
+    if (typeof window === "undefined") return null;
+    if (workerRef.current) {
+      workerRef.current.terminate();
+    }
+
+    try {
+      const worker = new Worker(new URL("../workers/prng.worker.ts", import.meta.url));
+      worker.onmessage = (e: MessageEvent<WorkerOutMessage>) => {
+        const msg = e.data;
+        if (msg.type === "PROGRESS") {
+          setState((prev) => ({
+            ...prev,
+            progress: msg.progress,
+            stage: msg.stage
+          }));
+        } else if (msg.type === "COMPLETE") {
+          setState({
+            isComputing: false,
+            progress: 100,
+            stage: "Selesai",
+            result: msg,
+            error: null
+          });
+        } else if (msg.type === "ERROR") {
+          setState((prev) => ({
+            ...prev,
+            isComputing: false,
+            error: msg.message,
+            stage: "Gagal"
+          }));
+        }
+      };
+
+      worker.onerror = (err) => {
+        setState((prev) => ({
+          ...prev,
+          isComputing: false,
+          error: err.message || "Worker thread encountering runtime error",
+          stage: "Gagal"
+        }));
+      };
+
+      workerRef.current = worker;
+      return worker;
+    } catch (err: any) {
+      console.error("Worker initialization error:", err);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    initWorker();
+    return () => {
+      if (workerRef.current) {
+        workerRef.current.terminate();
+        workerRef.current = null;
+      }
+    };
+  }, [initWorker]);
+
+  const generate = useCallback(
+    (
+      algorithm: PRNGAlgorithm,
+      seed: number,
+      count: number,
+      lcgParams?: LCGParams,
+      msDigits?: number
+    ) => {
+      let worker = workerRef.current;
+      if (!worker) {
+        worker = initWorker();
+      }
+      if (!worker) return;
+
+      setState((prev) => ({
+        ...prev,
+        isComputing: true,
+        progress: 5,
+        stage: "Memulai worker...",
+        error: null
+      }));
+
+      const msg: WorkerInMessage = {
+        type: "GENERATE_AND_AUDIT",
+        algorithm,
+        seed,
+        count,
+        lcgParams,
+        msDigits
+      };
+      worker.postMessage(msg);
+    },
+    [initWorker]
+  );
+
+  const auditData = useCallback(
+    (rawNumbers: number[], modulus: number) => {
+      let worker = workerRef.current;
+      if (!worker) {
+        worker = initWorker();
+      }
+      if (!worker) return;
+
+      setState((prev) => ({
+        ...prev,
+        isComputing: true,
+        progress: 10,
+        stage: "Mengirim dataset...",
+        error: null
+      }));
+
+      const msg: WorkerInMessage = {
+        type: "AUDIT_RAW_DATA",
+        rawNumbers,
+        modulus
+      };
+      worker.postMessage(msg);
+    },
+    [initWorker]
+  );
+
+  const cancel = useCallback(() => {
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
+      initWorker();
+    }
+    setState((prev) => ({
+      ...prev,
+      isComputing: false,
+      stage: "Dibatalkan",
+      progress: 0
+    }));
+  }, [initWorker]);
+
+  return {
+    ...state,
+    generate,
+    auditData,
+    cancel
+  };
+}
