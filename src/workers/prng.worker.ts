@@ -53,7 +53,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
       const { algorithm, seed, count, lcgParams, msDigits } = data;
       self.postMessage({
         type: "PROGRESS",
-        stage: "Menghasilkan deret pseudo-acak...",
+        stage: "stageGenerating",
         progress: 20
       } as WorkerProgressMessage);
 
@@ -72,7 +72,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
 
       self.postMessage({
         type: "PROGRESS",
-        stage: "Menjalankan suite uji statistik NIST...",
+        stage: "stageAuditing",
         progress: 60
       } as WorkerProgressMessage);
 
@@ -84,7 +84,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
 
       self.postMessage({
         type: "PROGRESS",
-        stage: "Finalisasi kalkulasi visual...",
+        stage: "stageVisualizing",
         progress: 95
       } as WorkerProgressMessage);
 
@@ -101,7 +101,7 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
       const { rawNumbers, modulus } = data;
       self.postMessage({
         type: "PROGRESS",
-        stage: "Memproses dataset eksternal...",
+        stage: "stageAuditing",
         progress: 40
       } as WorkerProgressMessage);
 

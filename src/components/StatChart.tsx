@@ -14,6 +14,7 @@ import {
   BarController,
   LineController
 } from "chart.js";
+import { Translations } from "../lib/i18n/translations";
 
 // Register Chart.js components once
 Chart.register(
@@ -32,9 +33,10 @@ Chart.register(
 interface StatChartProps {
   type: "histogram" | "poker-distribution" | "scatter";
   data: any;
+  t?: Translations;
 }
 
-export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
+export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
 
@@ -52,9 +54,11 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
     if (type === "histogram") {
       // Chi-Square 10-bin histogram
       const bins = data.bins || [];
-      const labels = bins.map((b: any) => b.interval || `Bin ${b.bin}`);
-      const observed = bins.map((b: any) => b.observed || 0);
-      const expected = bins.map((b: any) => b.expected || 0);
+      const labels = bins.length > 0
+        ? bins.map((b: any) => b.interval || `Bin ${b.bin}`)
+        : (data.labels || []);
+      const observed = bins.length > 0 ? bins.map((b: any) => b.observed || 0) : (data.observed || []);
+      const expected = bins.length > 0 ? bins.map((b: any) => b.expected || 0) : (data.expected || []);
 
       chartInstanceRef.current = new Chart(ctx, {
         type: "bar",
@@ -62,7 +66,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
           labels,
           datasets: [
             {
-              label: "Frekuensi Terobservasi",
+              label: t?.chartObservedFreq || "Observed Frequency",
               data: observed,
               backgroundColor: "rgba(59, 130, 246, 0.75)",
               borderColor: "rgb(59, 130, 246)",
@@ -70,7 +74,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
               borderRadius: 4
             },
             {
-              label: "Frekuensi Ekspektasi Teoretis",
+              label: t?.chartExpectedFreq || "Theoretical Expected Frequency",
               data: expected,
               backgroundColor: "rgba(148, 163, 184, 0.25)",
               borderColor: "rgb(148, 163, 184)",
@@ -106,7 +110,10 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
       });
     } else if (type === "poker-distribution") {
       // Poker hand distribution
-      const labels = data.categories || (data.hands ? data.hands.map((h: any) => h.category) : []);
+      let labels = data.categories || (data.hands ? data.hands.map((h: any) => h.category) : []);
+      if (t) {
+        labels = [t.pokerCategoryAllDiff, t.pokerCategoryOnePair, t.pokerCategoryThreeKind];
+      }
       const observed = data.observed || (data.hands ? data.hands.map((h: any) => h.observed) : []);
       const expected = data.expected || (data.hands ? data.hands.map((h: any) => h.expected) : []);
 
@@ -116,7 +123,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
           labels,
           datasets: [
             {
-              label: "Kombinasi Terobservasi",
+              label: t?.chartObservedCombo || "Observed Combinations",
               data: observed,
               backgroundColor: "rgba(16, 185, 129, 0.75)",
               borderColor: "rgb(16, 185, 129)",
@@ -124,7 +131,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
               borderRadius: 4
             },
             {
-              label: "Ekspektasi Teoretis",
+              label: t?.chartExpectedCombo || "Theoretical Expectation",
               data: expected,
               backgroundColor: "rgba(148, 163, 184, 0.25)",
               borderColor: "rgb(148, 163, 184)",
@@ -166,7 +173,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data }) => {
         chartInstanceRef.current = null;
       }
     };
-  }, [type, data]);
+  }, [type, data, t]);
 
   return (
     <div className="w-full h-56 relative my-2">

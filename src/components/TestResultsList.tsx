@@ -14,6 +14,7 @@ interface TestResultsListProps {
 const TEST_FORMULAS: Record<string, string> = {
   monobit: "s_{obs} = \\frac{|S_n|}{\\sqrt{n}}, \\quad P\\text{-value} = \\text{erfc}\\left(\\frac{s_{obs}}{\\sqrt{2}}\\right)",
   runs: "P\\text{-value} = \\text{erfc}\\left(\\frac{|V_n - 2n\\pi(1-\\pi)|}{2\\sqrt{2n}\\,\\pi(1-\\pi)}\\right)",
+  chisquare: "\\chi^2 = \\sum_{i=1}^{k} \\frac{(O_i - E_i)^2}{E_i} \\sim \\chi^2(k-1)",
   "chi-square": "\\chi^2 = \\sum_{i=1}^{k} \\frac{(O_i - E_i)^2}{E_i} \\sim \\chi^2(k-1)",
   autocorrelation: "r_1 = \\frac{\\sum_{i=1}^{n-1} (X_i - \\bar{X})(X_{i+1} - \\bar{X})}{\\sum_{i=1}^{n} (X_i - \\bar{X})^2}, \\quad Z = r_1 \\sqrt{n}",
   poker: "X^2 = \\sum_{j=1}^{3} \\frac{(F_j - n \\cdot p_j)^2}{n \\cdot p_j} \\sim \\chi^2(2)"
@@ -51,6 +52,13 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
 
   const collapseAll = () => {
     setExpanded({});
+  };
+
+  const formatSummaryMetric = (metric: string) => {
+    return metric
+      .replace("Kritis:", `${t.metricCritical}:`)
+      .replace("Critical:", `${t.metricCritical}:`)
+      .replace("Gagal (Prasyarat Proporsi Gagal)", t.metricPreconditionFailed);
   };
 
   if (!tests || tests.length === 0) {
@@ -107,7 +115,13 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
         {tests.map((test) => {
           const isExpanded = !!expanded[test.id];
           const isPassed = test.passed === true;
-          const isFailed = test.passed === false;
+          const testKey = test.id === "chi-square" ? "chisquare" : test.id;
+          const meta = t.testMeta[testKey] || t.testMeta[test.id];
+
+          const testName = meta?.name || test.name;
+          const testDesc = meta?.description || test.description;
+          const testNullHypo = meta?.nullHypothesis || test.nullHypothesis;
+          const testCriteria = meta?.thresholdCriteria || test.thresholdCriteria;
 
           return (
             <div
@@ -146,15 +160,15 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
 
                 <div>
                   <div className="text-sm font-medium" style={{ color: "var(--ink)" }}>
-                    {test.name}
+                    {testName}
                   </div>
                   <div className="text-xs leading-normal mt-0.5 max-w-xl" style={{ color: "var(--ink-faint)" }}>
-                    {test.description}
+                    {testDesc}
                   </div>
                 </div>
 
                 <div className="text-[12.5px] text-right tnum" style={{ color: "var(--ink-soft)" }}>
-                  {test.summaryMetric}
+                  {formatSummaryMetric(test.summaryMetric)}
                 </div>
 
                 <svg
@@ -187,20 +201,20 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
                         {t.testHypothesisHeader}
                       </div>
                       <p className="text-[13px] leading-relaxed mb-2" style={{ color: "var(--ink-soft)" }}>
-                        {test.nullHypothesis}
+                        {testNullHypo}
                       </p>
                       <div className="text-xs font-mono" style={{ color: "var(--ink)" }}>
-                        {test.thresholdCriteria}
+                        {testCriteria}
                       </div>
                     </div>
 
-                    {TEST_FORMULAS[test.id] && (
+                    {(TEST_FORMULAS[test.id] || TEST_FORMULAS[testKey]) && (
                       <div className="pt-2 border-t" style={{ borderColor: "var(--line)" }}>
                         <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
                           {t.testFormulaHeader}
                         </div>
                         <div className="overflow-x-auto py-1">
-                          <MathFormula math={TEST_FORMULAS[test.id]} />
+                          <MathFormula math={TEST_FORMULAS[test.id] || TEST_FORMULAS[testKey]} />
                         </div>
                       </div>
                     )}
@@ -213,18 +227,34 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
                         {t.testMetricsHeader}
                       </div>
                       <div className="space-y-1.5 text-xs">
-                        {Object.entries(test.details).map(([key, val]) => (
-                          <div
-                            key={key}
-                            className="flex justify-between border-b pb-1"
-                            style={{ borderColor: "var(--line)" }}
-                          >
-                            <span style={{ color: "var(--ink-soft)" }}>{key}:</span>
-                            <span className="font-mono tnum font-medium" style={{ color: "var(--ink)" }}>
-                              {typeof val === "number" ? val.toLocaleString() : val}
-                            </span>
-                          </div>
-                        ))}
+                        {Object.entries(test.details).map(([key, val]) => {
+                          const localizedKey = t.detailsKeyMap[key] || key;
+                          let localizedVal: React.ReactNode =
+                            typeof val === "number" ? val.toLocaleString() : val;
+                          if (typeof val === "string") {
+                            if (t.decisionValueMap[val]) {
+                              localizedVal = t.decisionValueMap[val];
+                            } else if (val.includes("(Teori:")) {
+                              localizedVal = val.replace(
+                                "(Teori:",
+                                t.chartExpectedCombo === "Ekspektasi Teoretis" ? "(Teori:" : "(Expected:"
+                              );
+                            }
+                          }
+
+                          return (
+                            <div
+                              key={key}
+                              className="flex justify-between border-b pb-1 gap-2"
+                              style={{ borderColor: "var(--line)" }}
+                            >
+                              <span style={{ color: "var(--ink-soft)" }}>{localizedKey}:</span>
+                              <span className="font-mono tnum font-medium text-right" style={{ color: "var(--ink)" }}>
+                                {localizedVal}
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -234,7 +264,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) =>
                         <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
                           {t.testChartHeader}
                         </div>
-                        <StatChart type={test.chartType} data={test.chartData} />
+                        <StatChart type={test.chartType} data={test.chartData} t={t} />
                       </div>
                     )}
                   </div>

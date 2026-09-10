@@ -92,6 +92,20 @@ export const ExecutiveScorecard: React.FC<ExecutiveScorecardProps> = ({
 
   const modInfo = formatModulus(audit?.modulus || 4294967296);
 
+  const getStageText = () => {
+    switch (stage) {
+      case "stageStarting": return t.stageStarting;
+      case "stageUploading": return t.stageUploading;
+      case "stageGenerating": return t.stageGenerating;
+      case "stageAuditing": return t.stageAuditing;
+      case "stageVisualizing": return t.stageVisualizing;
+      case "stageCompleted": return t.stageCompleted;
+      case "stageFailed": return t.stageFailed;
+      case "stageCanceled": return t.stageCanceled;
+      default: return stage || t.verdictComputing;
+    }
+  };
+
   return (
     <div className="px-6 py-8 sm:px-10 border-b transition-colors" style={{ borderColor: "var(--line)" }}>
       <div className="flex flex-col lg:flex-row justify-between items-start gap-6">
@@ -118,14 +132,14 @@ export const ExecutiveScorecard: React.FC<ExecutiveScorecardProps> = ({
                   <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
                   <path d="M12 2a10 10 0 0 1 10 10" />
                 </svg>
-                {stage || t.verdictComputing} ({progress}%)
+                {getStageText()} ({progress}%)
               </>
             ) : passedAll ? (
               <>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                {audit ? t.verdictPassed(audit.passedCount, audit.totalTests) : "Audit Ready"}
+                {audit ? t.verdictPassed(audit.passedCount, audit.totalTests) : t.headlinePassed}
               </>
             ) : (
               <>
@@ -133,7 +147,7 @@ export const ExecutiveScorecard: React.FC<ExecutiveScorecardProps> = ({
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
-                {audit ? t.verdictFailed(audit.failedCount, audit.totalTests) : "Audit Failed"}
+                {audit ? t.verdictFailed(audit.failedCount, audit.totalTests) : t.headlineFailed}
               </>
             )}
           </div>

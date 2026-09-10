@@ -165,7 +165,7 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
             >
               {algorithmsList.map((a) => (
                 <option key={a} value={a}>
-                  {ALGORITHM_METADATA[a].name}
+                  {t.algoMeta[a]?.name || ALGORITHM_METADATA[a].name}
                 </option>
               ))}
             </select>
@@ -187,7 +187,7 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
             >
               {algorithmsList.map((b) => (
                 <option key={b} value={b}>
-                  {ALGORITHM_METADATA[b].name}
+                  {t.algoMeta[b]?.name || ALGORITHM_METADATA[b].name}
                 </option>
               ))}
             </select>
@@ -230,17 +230,17 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
           <div className="border-b pb-3.5" style={{ borderColor: "var(--line)" }}>
             <div className="flex justify-between items-center mb-1">
               <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-faint)" }}>
-                Sisi A
+                {t.duelSideA}
               </span>
               <span className="text-xs tnum" style={{ color: "var(--ink-faint)" }}>
-                {ALGORITHM_METADATA[algoA].period}
+                {t.algoMeta[algoA]?.period || ALGORITHM_METADATA[algoA].period}
               </span>
             </div>
             <h3 className="serif text-lg font-semibold" style={{ color: "var(--ink)" }}>
-              {ALGORITHM_METADATA[algoA].name}
+              {t.algoMeta[algoA]?.name || ALGORITHM_METADATA[algoA].name}
             </h3>
             <p className="text-xs mt-1" style={{ color: "var(--ink-soft)" }}>
-              {ALGORITHM_METADATA[algoA].flawOrCharacteristic}
+              {t.algoMeta[algoA]?.flawOrCharacteristic || ALGORITHM_METADATA[algoA].flawOrCharacteristic}
             </p>
           </div>
 
@@ -286,7 +286,9 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
                     className="flex justify-between items-center px-3 py-2 border-b text-xs"
                     style={{ borderColor: "var(--line)" }}
                   >
-                    <span style={{ color: "var(--ink)" }}>{testItem.name}</span>
+                    <span style={{ color: "var(--ink)" }}>
+                      {t.testMeta[testItem.id]?.name || testItem.name}
+                    </span>
                     <span
                       className="font-medium tnum"
                       style={{ color: testItem.passed === true ? "var(--pass)" : "var(--fail)" }}
@@ -308,14 +310,14 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
                 {t.duelSideB}
               </span>
               <span className="text-xs tnum" style={{ color: "var(--ink-faint)" }}>
-                {ALGORITHM_METADATA[algoB].period}
+                {t.algoMeta[algoB]?.period || ALGORITHM_METADATA[algoB].period}
               </span>
             </div>
             <h3 className="serif text-lg font-semibold" style={{ color: "var(--ink)" }}>
-              {ALGORITHM_METADATA[algoB].name}
+              {t.algoMeta[algoB]?.name || ALGORITHM_METADATA[algoB].name}
             </h3>
             <p className="text-xs mt-1" style={{ color: "var(--ink-soft)" }}>
-              {ALGORITHM_METADATA[algoB].flawOrCharacteristic}
+              {t.algoMeta[algoB]?.flawOrCharacteristic || ALGORITHM_METADATA[algoB].flawOrCharacteristic}
             </p>
           </div>
 
@@ -361,7 +363,9 @@ export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
                     className="flex justify-between items-center px-3 py-2 border-b text-xs"
                     style={{ borderColor: "var(--line)" }}
                   >
-                    <span style={{ color: "var(--ink)" }}>{testItem.name}</span>
+                    <span style={{ color: "var(--ink)" }}>
+                      {t.testMeta[testItem.id]?.name || testItem.name}
+                    </span>
                     <span
                       className="font-medium tnum"
                       style={{ color: testItem.passed === true ? "var(--pass)" : "var(--fail)" }}

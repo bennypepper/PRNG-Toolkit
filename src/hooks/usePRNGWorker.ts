@@ -42,7 +42,7 @@ export function usePRNGWorker() {
           setState({
             isComputing: false,
             progress: 100,
-            stage: "Selesai",
+            stage: "stageCompleted",
             result: msg,
             error: null
           });
@@ -51,7 +51,7 @@ export function usePRNGWorker() {
             ...prev,
             isComputing: false,
             error: msg.message,
-            stage: "Gagal"
+            stage: "stageFailed"
           }));
         }
       };
@@ -61,7 +61,7 @@ export function usePRNGWorker() {
           ...prev,
           isComputing: false,
           error: err.message || "Worker thread encountering runtime error",
-          stage: "Gagal"
+          stage: "stageFailed"
         }));
       };
 
@@ -101,7 +101,7 @@ export function usePRNGWorker() {
         ...prev,
         isComputing: true,
         progress: 5,
-        stage: "Memulai worker...",
+        stage: "stageStarting",
         error: null
       }));
 
@@ -130,7 +130,7 @@ export function usePRNGWorker() {
         ...prev,
         isComputing: true,
         progress: 10,
-        stage: "Mengirim dataset...",
+        stage: "stageUploading",
         error: null
       }));
 
@@ -153,7 +153,7 @@ export function usePRNGWorker() {
     setState((prev) => ({
       ...prev,
       isComputing: false,
-      stage: "Dibatalkan",
+      stage: "stageCanceled",
       progress: 0
     }));
   }, [initWorker]);

@@ -117,42 +117,18 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
     reader.readAsText(file);
   };
 
-  const currentMeta = ALGORITHM_METADATA[selectedAlgorithm];
+  const currentMeta = t.algoMeta[selectedAlgorithm] || ALGORITHM_METADATA[selectedAlgorithm];
 
   const getAlgoShortName = (algo: PRNGAlgorithm) => {
-    switch (algo) {
-      case "mt19937": return "Mersenne Twister";
-      case "pcg32": return "PCG32";
-      case "lcg": return "Linear Congruential";
-      case "randu": return "RANDU";
-      case "xorshift": return "Xorshift";
-      case "ms": return "Middle-Square";
-      case "bbs": return "Blum Blum Shub";
-    }
+    return t.algoMeta[algo]?.shortName || algo;
   };
 
   const getAlgoRange = (algo: PRNGAlgorithm) => {
-    switch (algo) {
-      case "mt19937": return "2¹⁹⁹³⁷ - 1";
-      case "pcg32": return "2⁶⁴";
-      case "lcg": return "hingga m";
-      case "randu": return "2²⁹";
-      case "xorshift": return "2³² - 1";
-      case "ms": return "variabel";
-      case "bbs": return "λ(λ(M))";
-    }
+    return t.algoMeta[algo]?.range || "";
   };
 
   const getAlgoCatShort = (algo: PRNGAlgorithm) => {
-    switch (algo) {
-      case "mt19937": return "Modern high-period";
-      case "pcg32": return "Modern";
-      case "lcg": return "Klasik";
-      case "randu": return "Cacat (historis)";
-      case "xorshift": return "Modern, cepat";
-      case "ms": return "Historis";
-      case "bbs": return "Kriptografis";
-    }
+    return t.algoMeta[algo]?.shortCategory || "";
   };
 
   return (
@@ -285,7 +261,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>Multiplier (a)</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgMultiplier}</label>
                       <input
                         type="number"
                         value={lcgParams.a}
@@ -298,7 +274,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>Increment (c)</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgIncrement}</label>
                       <input
                         type="number"
                         value={lcgParams.c}
@@ -311,7 +287,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>Modulus (m)</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgModulus}</label>
                       <input
                         type="number"
                         value={lcgParams.m}
@@ -346,7 +322,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                           fontWeight: msDigits === d ? 600 : 400
                         }}
                       >
-                        {d} Digit
+                        {t.msDigitsUnit(d)}
                       </button>
                     ))}
                   </div>
