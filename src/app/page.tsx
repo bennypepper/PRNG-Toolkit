@@ -20,7 +20,7 @@ import { Language, TRANSLATIONS } from "../lib/i18n/translations";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("generator");
-  const [language, setLanguage] = useState<Language>("id");
+  const [language, setLanguage] = useState<Language>("en");
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<PRNGAlgorithm>("mt19937");
   const [seed, setSeed] = useState<number>(42);
   const [sampleCount, setSampleCount] = useState<number>(10000);

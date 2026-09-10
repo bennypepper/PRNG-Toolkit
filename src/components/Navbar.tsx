@@ -20,7 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLanguageChange,
   t
 }) => {
-  const [isDark, setIsDark] = useState<boolean>(true);
+  const [isDark, setIsDark] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof document !== "undefined") {

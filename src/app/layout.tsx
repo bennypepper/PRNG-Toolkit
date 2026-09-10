@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "PRNG Toolkit: The Science of Chaos",
   description:
-    "Simulasi komputasi dan audit statistik menyeluruh terhadap algoritma Pseudo-Random Number Generator (NIST SP 800-22)."
+    "Computational simulation and comprehensive statistical audit of Pseudo-Random Number Generator algorithms (NIST SP 800-22)."
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className="dark">
+    <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
