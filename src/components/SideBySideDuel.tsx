@@ -74,15 +74,14 @@ export const SideBySideDuel: React.FC = () => {
       } finally {
         setIsRunning(false);
       }
-    }, 50);
+    }, 40);
   };
 
-  // Automatically run initial duel
   useEffect(() => {
     runDuel();
   }, []);
 
-  // Render 2D Noise Bitmaps for both A and B
+  // Render 2D Noise Bitmaps
   useEffect(() => {
     const renderCanvas = (
       canvas: HTMLCanvasElement | null,
@@ -93,7 +92,7 @@ export const SideBySideDuel: React.FC = () => {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const size = 180;
+      const size = 200;
       canvas.width = size;
       canvas.height = size;
       const imgData = ctx.createImageData(size, size);
@@ -134,27 +133,30 @@ export const SideBySideDuel: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Duel Header and Control Card */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg">
-        <div className="border-b border-slate-800 pb-3 mb-4">
-          <h2 className="text-base font-bold text-white tracking-tight">
-            Komparasi Duel: Uji Tanding 2 Generator PRNG
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Bandingkan perilaku statistik, visual noise, dan tingkat kelulusan NIST secara berdampingan.
-          </p>
-        </div>
+    <div className="px-6 py-8 sm:px-8 space-y-8">
+      {/* Control Header */}
+      <div className="border-b pb-6" style={{ borderColor: "var(--line)" }}>
+        <h2 className="serif text-2xl font-semibold mb-1" style={{ color: "var(--ink)" }}>
+          Komparasi Duel: Evaluasi Komparatif 2 PRNG
+        </h2>
+        <p className="text-[13px] mb-6" style={{ color: "var(--ink-soft)" }}>
+          Bandingkan perilaku acak, integritas visual 2D noise, dan hasil audit NIST secara langsung.
+        </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Generator A (Sisi Kiri)
+            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
+              Generator A (Kiri)
             </label>
             <select
               value={algoA}
               onChange={(e) => setAlgoA(e.target.value as PRNGAlgorithm)}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none"
+              className="w-full border rounded-md px-3 py-2 text-xs"
+              style={{
+                background: "var(--bg)",
+                borderColor: "var(--line-strong)",
+                color: "var(--ink)"
+              }}
             >
               {algorithmsList.map((a) => (
                 <option key={a} value={a}>
@@ -165,13 +167,18 @@ export const SideBySideDuel: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Generator B (Sisi Kanan)
+            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
+              Generator B (Kanan)
             </label>
             <select
               value={algoB}
               onChange={(e) => setAlgoB(e.target.value as PRNGAlgorithm)}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none"
+              className="w-full border rounded-md px-3 py-2 text-xs"
+              style={{
+                background: "var(--bg)",
+                borderColor: "var(--line-strong)",
+                color: "var(--ink)"
+              }}
             >
               {algorithmsList.map((b) => (
                 <option key={b} value={b}>
@@ -182,14 +189,19 @@ export const SideBySideDuel: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
               Seed Bersama
             </label>
             <input
               type="number"
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
+              className="w-full border rounded-md px-3 py-2 text-xs tnum"
+              style={{
+                background: "var(--bg)",
+                borderColor: "var(--line-strong)",
+                color: "var(--ink)"
+              }}
             />
           </div>
 
@@ -197,7 +209,8 @@ export const SideBySideDuel: React.FC = () => {
             <button
               onClick={runDuel}
               disabled={isRunning}
-              className="w-full rounded-lg bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 disabled:opacity-50 transition-colors"
+              className="w-full text-white font-semibold py-2 px-4 rounded-md text-xs cursor-pointer transition-opacity disabled:opacity-50"
+              style={{ background: "var(--accent)" }}
             >
               {isRunning ? "Menjalankan..." : "Mulai Uji Duel"}
             </button>
@@ -205,184 +218,154 @@ export const SideBySideDuel: React.FC = () => {
         </div>
       </div>
 
-      {/* Side-by-Side Arena */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Side-by-side Columns */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Pane A */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg space-y-4">
-          <div className="border-b border-slate-800 pb-3">
-            <div className="flex items-center justify-between">
-              <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300 border border-slate-700">
+        <div className="border rounded-md p-6 space-y-5" style={{ borderColor: "var(--line)" }}>
+          <div className="border-b pb-3.5" style={{ borderColor: "var(--line)" }}>
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-faint)" }}>
                 Sisi A
               </span>
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs tnum" style={{ color: "var(--ink-faint)" }}>
                 {ALGORITHM_METADATA[algoA].period}
               </span>
             </div>
-            <h3 className="mt-2 text-base font-bold text-white">
+            <h3 className="serif text-lg font-semibold" style={{ color: "var(--ink)" }}>
               {ALGORITHM_METADATA[algoA].name}
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs mt-1" style={{ color: "var(--ink-soft)" }}>
               {ALGORITHM_METADATA[algoA].flawOrCharacteristic}
             </p>
           </div>
 
-          {dataA ? (
+          {dataA && (
             <div className="space-y-4">
-              {/* Scorecard Chip */}
               <div
-                className={`rounded-lg border p-3 flex items-center justify-between ${
-                  dataA.audit.overallPassed
-                    ? "border-emerald-500/40 bg-emerald-950/20"
-                    : "border-rose-500/40 bg-rose-950/20"
-                }`}
+                className="flex justify-between items-center p-3 rounded"
+                style={{
+                  background: dataA.audit.overallPassed ? "var(--pass-tint)" : "var(--fail-tint)",
+                  color: dataA.audit.overallPassed ? "var(--pass)" : "var(--fail)"
+                }}
               >
                 <div>
-                  <span
-                    className={`text-xs font-semibold ${
-                      dataA.audit.overallPassed
-                        ? "text-emerald-400"
-                        : "text-rose-400"
-                    }`}
-                  >
+                  <span className="text-xs font-semibold">
                     {dataA.audit.passedCount}/{dataA.audit.totalTests} Uji Lolos
                   </span>
-                  <p className="text-[11px] text-slate-300">
+                  <div className="text-[11.5px] tnum mt-0.5" style={{ color: "var(--ink-soft)" }}>
                     Entropi: {dataA.audit.shannonEntropy.toFixed(4)} bit/byte
-                  </p>
+                  </div>
                 </div>
-                <span className="text-xs font-mono text-blue-400">
+                <span className="text-xs tnum" style={{ color: "var(--ink-soft)" }}>
                   {dataA.audit.durationMs} ms
                 </span>
               </div>
 
-              {/* 2D Bitmap */}
-              <div className="flex flex-col items-center p-3 rounded-lg bg-slate-950 border border-slate-800">
+              {/* 2D Noise Canvas */}
+              <div
+                className="w-full aspect-square max-w-[200px] mx-auto rounded overflow-hidden"
+                style={{ background: "var(--canvas)" }}
+              >
                 <canvas
                   ref={canvasRefA}
-                  className="w-[180px] h-[180px] rounded border border-slate-800 block"
+                  className="w-full h-full block"
                   style={{ imageRendering: "pixelated" }}
                 />
-                <span className="text-[11px] text-slate-400 mt-2 font-mono">
-                  Noise Bitmap 2D ({algoA})
-                </span>
               </div>
 
-              {/* Test Breakdown */}
-              <div className="space-y-1.5 text-xs">
+              {/* Tests */}
+              <div className="border rounded overflow-hidden" style={{ borderColor: "var(--line)" }}>
                 {dataA.audit.tests.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between border-b border-slate-800/60 py-1.5"
+                    className="flex justify-between items-center px-3 py-2 border-b text-xs"
+                    style={{ borderColor: "var(--line)" }}
                   >
-                    <span className="text-slate-300">{t.name}</span>
+                    <span style={{ color: "var(--ink)" }}>{t.name}</span>
                     <span
-                      className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
-                        t.passed === true
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : t.passed === false
-                          ? "bg-rose-500/20 text-rose-400"
-                          : "bg-slate-800 text-slate-400"
-                      }`}
+                      className="font-medium tnum"
+                      style={{ color: t.passed === true ? "var(--pass)" : "var(--fail)" }}
                     >
-                      {t.passed === true ? "LULUS" : t.passed === false ? "GAGAL" : "N/A"}
+                      {t.passed === true ? "LULUS" : "GAGAL"}
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-xs text-slate-400">
-              Memproses data...
             </div>
           )}
         </div>
 
         {/* Pane B */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg space-y-4">
-          <div className="border-b border-slate-800 pb-3">
-            <div className="flex items-center justify-between">
-              <span className="rounded bg-blue-600/20 px-2 py-0.5 text-xs font-semibold text-blue-400 border border-blue-500/40">
+        <div className="border rounded-md p-6 space-y-5" style={{ borderColor: "var(--line)" }}>
+          <div className="border-b pb-3.5" style={{ borderColor: "var(--line)" }}>
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
                 Sisi B
               </span>
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs tnum" style={{ color: "var(--ink-faint)" }}>
                 {ALGORITHM_METADATA[algoB].period}
               </span>
             </div>
-            <h3 className="mt-2 text-base font-bold text-white">
+            <h3 className="serif text-lg font-semibold" style={{ color: "var(--ink)" }}>
               {ALGORITHM_METADATA[algoB].name}
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs mt-1" style={{ color: "var(--ink-soft)" }}>
               {ALGORITHM_METADATA[algoB].flawOrCharacteristic}
             </p>
           </div>
 
-          {dataB ? (
+          {dataB && (
             <div className="space-y-4">
-              {/* Scorecard Chip */}
               <div
-                className={`rounded-lg border p-3 flex items-center justify-between ${
-                  dataB.audit.overallPassed
-                    ? "border-emerald-500/40 bg-emerald-950/20"
-                    : "border-rose-500/40 bg-rose-950/20"
-                }`}
+                className="flex justify-between items-center p-3 rounded"
+                style={{
+                  background: dataB.audit.overallPassed ? "var(--pass-tint)" : "var(--fail-tint)",
+                  color: dataB.audit.overallPassed ? "var(--pass)" : "var(--fail)"
+                }}
               >
                 <div>
-                  <span
-                    className={`text-xs font-semibold ${
-                      dataB.audit.overallPassed
-                        ? "text-emerald-400"
-                        : "text-rose-400"
-                    }`}
-                  >
+                  <span className="text-xs font-semibold">
                     {dataB.audit.passedCount}/{dataB.audit.totalTests} Uji Lolos
                   </span>
-                  <p className="text-[11px] text-slate-300">
+                  <div className="text-[11.5px] tnum mt-0.5" style={{ color: "var(--ink-soft)" }}>
                     Entropi: {dataB.audit.shannonEntropy.toFixed(4)} bit/byte
-                  </p>
+                  </div>
                 </div>
-                <span className="text-xs font-mono text-blue-400">
+                <span className="text-xs tnum" style={{ color: "var(--ink-soft)" }}>
                   {dataB.audit.durationMs} ms
                 </span>
               </div>
 
-              {/* 2D Bitmap */}
-              <div className="flex flex-col items-center p-3 rounded-lg bg-slate-950 border border-slate-800">
+              {/* 2D Noise Canvas */}
+              <div
+                className="w-full aspect-square max-w-[200px] mx-auto rounded overflow-hidden"
+                style={{ background: "var(--canvas)" }}
+              >
                 <canvas
                   ref={canvasRefB}
-                  className="w-[180px] h-[180px] rounded border border-slate-800 block"
+                  className="w-full h-full block"
                   style={{ imageRendering: "pixelated" }}
                 />
-                <span className="text-[11px] text-slate-400 mt-2 font-mono">
-                  Noise Bitmap 2D ({algoB})
-                </span>
               </div>
 
-              {/* Test Breakdown */}
-              <div className="space-y-1.5 text-xs">
+              {/* Tests */}
+              <div className="border rounded overflow-hidden" style={{ borderColor: "var(--line)" }}>
                 {dataB.audit.tests.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between border-b border-slate-800/60 py-1.5"
+                    className="flex justify-between items-center px-3 py-2 border-b text-xs"
+                    style={{ borderColor: "var(--line)" }}
                   >
-                    <span className="text-slate-300">{t.name}</span>
+                    <span style={{ color: "var(--ink)" }}>{t.name}</span>
                     <span
-                      className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
-                        t.passed === true
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : t.passed === false
-                          ? "bg-rose-500/20 text-rose-400"
-                          : "bg-slate-800 text-slate-400"
-                      }`}
+                      className="font-medium tnum"
+                      style={{ color: t.passed === true ? "var(--pass)" : "var(--fail)" }}
                     >
-                      {t.passed === true ? "LULUS" : t.passed === false ? "GAGAL" : "N/A"}
+                      {t.passed === true ? "LULUS" : "GAGAL"}
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-xs text-slate-400">
-              Memproses data...
             </div>
           )}
         </div>

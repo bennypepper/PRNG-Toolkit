@@ -38,10 +38,9 @@ export default function Home() {
   useEffect(() => {
     if (!initialRunRef.current) {
       initialRunRef.current = true;
-      // Delay slightly for worker instantiation
       const timer = setTimeout(() => {
         generate("mt19937", 42, 10000);
-      }, 100);
+      }, 80);
       return () => clearTimeout(timer);
     }
   }, [generate]);
@@ -66,19 +65,33 @@ export default function Home() {
   const currentMeta = ALGORITHM_METADATA[selectedAlgorithm];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-      <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+    <div className="min-h-screen py-8 px-3 sm:px-6 transition-colors" style={{ background: "var(--bg)" }}>
+      {/* Outer App Frame */}
+      <div
+        className="max-w-[1180px] mx-auto rounded overflow-hidden border shadow-sm transition-colors"
+        style={{
+          borderColor: "var(--line-strong)",
+          background: "var(--bg)"
+        }}
+      >
+        <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 space-y-6">
         {error && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-4 text-xs text-rose-300">
+          <div
+            className="p-4 text-xs border-b"
+            style={{
+              background: "var(--fail-tint)",
+              borderColor: "var(--line)",
+              color: "var(--fail)"
+            }}
+          >
             <strong>Kesalahan Worker:</strong> {error}
           </div>
         )}
 
         {activeTab === "generator" && (
-          <div className="space-y-6">
-            {/* Tier 1: Executive Scorecard Banner */}
+          <div>
+            {/* Verdict Section / Executive Scorecard */}
             <ExecutiveScorecard
               audit={result?.auditSummary || null}
               numbers={result?.numbers || null}
@@ -102,8 +115,11 @@ export default function Home() {
               setSampleCount={setSampleCount}
             />
 
-            {/* 2D & 3D Visualizer Suite */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* 2D & 3D Visualizations */}
+            <div
+              className="grid grid-cols-1 md:grid-cols-2 gap-8 px-6 py-8 sm:px-8 border-b"
+              style={{ borderColor: "var(--line)" }}
+            >
               <NoiseCanvas2D
                 numbers={result?.numbers || null}
                 modulus={result?.modulus || currentMeta.defaultModulus}
@@ -116,7 +132,7 @@ export default function Home() {
               />
             </div>
 
-            {/* Tier 2 & 3: Detailed Statistical Hypothesis Test Cards */}
+            {/* Statistical Test Results List */}
             <TestResultsList tests={result?.auditSummary?.tests || null} />
           </div>
         )}
@@ -124,17 +140,12 @@ export default function Home() {
         {activeTab === "duel" && <SideBySideDuel />}
 
         {activeTab === "education" && <EducationTab />}
-      </main>
+      </div>
 
-      <footer className="border-t border-slate-900 bg-slate-950/80 py-6 text-center text-xs text-slate-400">
-        <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>
-            PRNG Toolkit: The Science of Chaos (Standar Evaluasi NIST SP 800-22)
-          </p>
-          <p className="font-mono text-slate-400">
-            Web Worker Multithreaded Engine | Next.js 16 | React 19 | Three.js
-          </p>
-        </div>
+      {/* Subtle Footer */}
+      <footer className="max-w-[1180px] mx-auto mt-6 px-2 text-[12px] flex flex-col sm:flex-row justify-between items-center gap-2" style={{ color: "var(--ink-faint)" }}>
+        <span>PRNG Toolkit: The Science of Chaos (Standar Evaluasi NIST SP 800-22)</span>
+        <span className="tnum">Web Worker Multithreaded Engine · Next.js 16 · React 19 · Three.js</span>
       </footer>
     </div>
   );

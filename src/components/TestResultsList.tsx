@@ -14,18 +14,16 @@ const TEST_FORMULAS: Record<string, string> = {
   runs: "P\\text{-value} = \\text{erfc}\\left(\\frac{|V_n - 2n\\pi(1-\\pi)|}{2\\sqrt{2n}\\,\\pi(1-\\pi)}\\right)",
   "chi-square": "\\chi^2 = \\sum_{i=1}^{k} \\frac{(O_i - E_i)^2}{E_i} \\sim \\chi^2(k-1)",
   autocorrelation: "r_1 = \\frac{\\sum_{i=1}^{n-1} (X_i - \\bar{X})(X_{i+1} - \\bar{X})}{\\sum_{i=1}^{n} (X_i - \\bar{X})^2}, \\quad Z = r_1 \\sqrt{n}",
-  poker: "X^2 = \\sum_{j=1}^{7} \\frac{(F_j - n \\cdot p_j)^2}{n \\cdot p_j} \\sim \\chi^2(6)"
+  poker: "X^2 = \\sum_{j=1}^{3} \\frac{(F_j - n \\cdot p_j)^2}{n \\cdot p_j} \\sim \\chi^2(2)"
 };
 
 export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
-  // Auto-expand failed tests whenever tests update
   useEffect(() => {
     if (!tests) return;
     const initialExpanded: Record<string, boolean> = {};
     tests.forEach((t) => {
-      // Failed tests are expanded by default to immediately disclose anomalies
       if (t.passed === false) {
         initialExpanded[t.id] = true;
       }
@@ -55,43 +53,37 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
 
   if (!tests || tests.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-center">
-        <p className="text-xs text-slate-400">
-          Belum ada hasil uji statistik yang tersedia.
-        </p>
+      <div className="px-6 py-8 sm:px-8 text-center" style={{ color: "var(--ink-faint)" }}>
+        <p className="text-xs">Belum ada hasil uji statistik yang tersedia.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between px-1">
+    <div className="px-6 py-8 sm:px-8">
+      {/* Header */}
+      <div className="flex justify-between items-baseline mb-4.5">
         <div>
-          <h3 className="text-sm font-semibold text-white">
-            Rincian Pengujian Hipotesis Statistik (NIST SP 800-22)
+          <h3 className="text-[15px] font-semibold mb-1" style={{ color: "var(--ink)" }}>
+            Rincian pengujian hipotesis statistik
           </h3>
-          <p className="text-xs text-slate-400">
-            Klik kartu untuk memeriksa formulasi matematis, nilai observasi, dan kurva distribusi
+          <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+            NIST SP 800-22 — klik baris untuk memeriksa formulasi dan nilai observasi.
           </p>
         </div>
-        <div className="flex space-x-2">
-          <button
-            onClick={expandAll}
-            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
-          >
-            Buka Semua
+
+        <div className="flex gap-4 text-[12.5px]" style={{ color: "var(--accent)" }}>
+          <button onClick={expandAll} className="cursor-pointer bg-transparent border-none p-0">
+            Buka semua
           </button>
-          <span className="text-slate-600 text-xs">|</span>
-          <button
-            onClick={collapseAll}
-            className="text-xs text-slate-400 hover:text-slate-300 transition-colors"
-          >
-            Tutup Semua
+          <button onClick={collapseAll} className="cursor-pointer bg-transparent border-none p-0">
+            Tutup semua
           </button>
         </div>
       </div>
 
-      <div className="space-y-3">
+      {/* Test List Container */}
+      <div className="border rounded-md overflow-hidden" style={{ borderColor: "var(--line)" }}>
         {tests.map((test) => {
           const isExpanded = !!expanded[test.id];
           const isPassed = test.passed === true;
@@ -100,115 +92,131 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
           return (
             <div
               key={test.id}
-              className={`rounded-xl border transition-all ${
-                isFailed
-                  ? "border-rose-500/40 bg-rose-950/15"
-                  : isPassed
-                  ? "border-slate-800 bg-slate-900/60 hover:border-slate-700"
-                  : "border-slate-800 bg-slate-900/40"
-              }`}
+              className="border-b transition-colors"
+              style={{ borderColor: "var(--line)" }}
             >
-              {/* Header / Tier 2 Row */}
+              {/* Header Row */}
               <div
                 onClick={() => toggleExpand(test.id)}
-                className="flex items-center justify-between p-4 cursor-pointer select-none"
+                className="grid items-center gap-3.5 px-4.5 py-3.5 cursor-pointer select-none transition-colors"
+                style={{
+                  gridTemplateColumns: "22px 1fr 240px 18px",
+                  background: isExpanded ? "var(--bg-subtle)" : "transparent"
+                }}
               >
-                <div className="flex items-center space-x-3">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                      isPassed
-                        ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
-                        : isFailed
-                        ? "bg-rose-500/20 text-rose-400 border-rose-500/40"
-                        : "bg-slate-800 text-slate-400 border-slate-700"
-                    }`}
-                  >
-                    {isPassed ? "LULUS" : isFailed ? "GAGAL" : "N/A"}
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-semibold text-white tracking-tight">
-                      {test.name}
-                    </h4>
-                    <p className="text-xs text-slate-400 hidden sm:block">
-                      {test.description}
-                    </p>
+                {/* Pass/Fail Check Icon */}
+                <div
+                  className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    background: isPassed ? "var(--pass-tint)" : "var(--fail-tint)",
+                    color: isPassed ? "var(--pass)" : "var(--fail)"
+                  }}
+                >
+                  {isPassed ? (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  ) : (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-sm font-medium" style={{ color: "var(--ink)" }}>
+                    {test.name}
+                  </div>
+                  <div className="text-xs leading-normal mt-0.5 max-w-xl" style={{ color: "var(--ink-faint)" }}>
+                    {test.description}
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <span className="rounded bg-slate-800/80 px-2.5 py-1 text-xs font-mono text-slate-300 border border-slate-700/60">
-                    {test.summaryMetric}
-                  </span>
-                  <span className="text-slate-400 text-xs font-mono">
-                    {isExpanded ? "[Tutup]" : "[Rincian]"}
-                  </span>
+                <div className="text-[12.5px] text-right tnum" style={{ color: "var(--ink-soft)" }}>
+                  {test.summaryMetric}
                 </div>
+
+                <svg
+                  className="transition-transform duration-200"
+                  style={{
+                    color: "var(--ink-faint)",
+                    transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)"
+                  }}
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </div>
 
-              {/* Tier 3: Expanded Detail */}
+              {/* Expanded Body */}
               {isExpanded && (
-                <div className="border-t border-slate-800/80 p-4 space-y-4 bg-slate-950/40">
-                  {/* Hypothesis and Criteria */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                      <span className="text-[11px] font-semibold text-blue-400 uppercase tracking-wider block mb-1">
-                        Hipotesis Nol (H0)
-                      </span>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                <div
+                  className="px-6 py-5 sm:pl-14 sm:pr-8 grid grid-cols-1 md:grid-cols-2 gap-7 border-t"
+                  style={{ borderColor: "var(--line)", background: "var(--bg-subtle)" }}
+                >
+                  {/* Left: Formula & Criteria */}
+                  <div className="border-l-2 pl-4 space-y-3" style={{ borderColor: "var(--line-strong)" }}>
+                    <div>
+                      <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
+                        Hipotesis Nol (H₀) &amp; Kriteria Ambang
+                      </div>
+                      <p className="text-[13px] leading-relaxed mb-2" style={{ color: "var(--ink-soft)" }}>
                         {test.nullHypothesis}
                       </p>
-                    </div>
-
-                    <div className="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                      <span className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider block mb-1">
-                        Kriteria Ambang Batas
-                      </span>
-                      <p className="text-xs text-slate-300 leading-relaxed font-mono">
+                      <div className="text-xs font-mono" style={{ color: "var(--ink)" }}>
                         {test.thresholdCriteria}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Mathematical Formula */}
-                  {TEST_FORMULAS[test.id] && (
-                    <div className="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                        Formulasi Matematis (NIST Standard)
-                      </span>
-                      <div className="py-1">
-                        <MathFormula math={TEST_FORMULAS[test.id]} />
                       </div>
                     </div>
-                  )}
 
-                  {/* Charts if available */}
-                  {test.chartType && test.chartData && (
-                    <div className="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-                        Grafik Distribusi Frekuensi Observasi vs Ekspektasi
-                      </span>
-                      <StatChart type={test.chartType} data={test.chartData} />
-                    </div>
-                  )}
-
-                  {/* Details Table */}
-                  <div className="rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-                      Daftar Metrik Terkalkulasi
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      {Object.entries(test.details).map(([key, value]) => (
-                        <div
-                          key={key}
-                          className="flex items-center justify-between border-b border-slate-800/60 py-1.5"
-                        >
-                          <span className="text-slate-400">{key}:</span>
-                          <span className="font-mono font-medium text-slate-200">
-                            {typeof value === "number" ? value.toLocaleString() : value}
-                          </span>
+                    {TEST_FORMULAS[test.id] && (
+                      <div className="pt-2 border-t" style={{ borderColor: "var(--line)" }}>
+                        <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
+                          Formulasi Matematis (NIST Standard)
                         </div>
-                      ))}
+                        <div className="overflow-x-auto py-1">
+                          <MathFormula math={TEST_FORMULAS[test.id]} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right: Narrative, Details & Chart */}
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-[11.5px] font-medium mb-2" style={{ color: "var(--ink-faint)" }}>
+                        Rincian Metrik Terkalkulasi
+                      </div>
+                      <div className="space-y-1.5 text-xs">
+                        {Object.entries(test.details).map(([key, val]) => (
+                          <div
+                            key={key}
+                            className="flex justify-between border-b pb-1"
+                            style={{ borderColor: "var(--line)" }}
+                          >
+                            <span style={{ color: "var(--ink-soft)" }}>{key}:</span>
+                            <span className="font-mono tnum font-medium" style={{ color: "var(--ink)" }}>
+                              {typeof val === "number" ? val.toLocaleString() : val}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
+
+                    {/* Chart if available */}
+                    {test.chartType && test.chartData && (
+                      <div className="pt-2">
+                        <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
+                          Distribusi Observasi vs Ekspektasi
+                        </div>
+                        <StatChart type={test.chartType} data={test.chartData} />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

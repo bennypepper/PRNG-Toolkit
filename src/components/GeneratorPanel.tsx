@@ -58,7 +58,8 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
     "bbs"
   ];
 
-  const handleRandomSeed = () => {
+  const handleRandomSeed = (e: React.MouseEvent) => {
+    e.preventDefault();
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
     setSeed(array[0] % 10000000);
@@ -84,7 +85,6 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
         return;
       }
 
-      // Parse with PapaParse
       Papa.parse<string[]>(text, {
         complete: (results) => {
           const numbers: number[] = [];
@@ -102,7 +102,6 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
             return;
           }
 
-          // Estimate modulus
           const maxVal = Math.max(...numbers.slice(0, 1000));
           const modulus = maxVal <= 1 ? 1 : Math.pow(2, Math.ceil(Math.log2(maxVal + 1)));
           onRunAuditUploaded(numbers, modulus);
@@ -117,224 +116,272 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
 
   const currentMeta = ALGORITHM_METADATA[selectedAlgorithm];
 
+  const getAlgoShortName = (algo: PRNGAlgorithm) => {
+    switch (algo) {
+      case "mt19937": return "Mersenne Twister";
+      case "pcg32": return "PCG32";
+      case "lcg": return "Linear Congruential";
+      case "randu": return "RANDU";
+      case "xorshift": return "Xorshift";
+      case "ms": return "Middle-Square";
+      case "bbs": return "Blum Blum Shub";
+    }
+  };
+
+  const getAlgoRange = (algo: PRNGAlgorithm) => {
+    switch (algo) {
+      case "mt19937": return "2¹⁹⁹³⁷ − 1";
+      case "pcg32": return "2⁶⁴";
+      case "lcg": return "hingga m";
+      case "randu": return "2²⁹";
+      case "xorshift": return "2³² − 1";
+      case "ms": return "variabel, sangat pendek";
+      case "bbs": return "λ(λ(M))";
+    }
+  };
+
+  const getAlgoCatShort = (algo: PRNGAlgorithm) => {
+    switch (algo) {
+      case "mt19937": return "Modern high-period";
+      case "pcg32": return "Modern";
+      case "lcg": return "Klasik";
+      case "randu": return "Cacat (historis)";
+      case "xorshift": return "Modern, cepat";
+      case "ms": return "Historis";
+      case "bbs": return "Kriptografis";
+    }
+  };
+
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg">
-      {/* Mode Switcher */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setMode("generate")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "generate"
-                ? "bg-blue-600 text-white"
-                : "bg-slate-800 text-slate-400 hover:text-white"
-            }`}
-          >
-            Generator Bawaan
-          </button>
-          <button
-            onClick={() => setMode("upload")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "upload"
-                ? "bg-blue-600 text-white"
-                : "bg-slate-800 text-slate-400 hover:text-white"
-            }`}
-          >
-            Unggah Dataset Eksternal
-          </button>
+    <div className="px-6 py-8 sm:px-8 border-b" style={{ borderColor: "var(--line)" }}>
+      <h2 className="text-base font-semibold mb-1" style={{ color: "var(--ink)" }}>
+        Konfigurasi generator
+      </h2>
+      <p className="text-[12.5px] mb-5" style={{ color: "var(--ink-faint)" }}>
+        Pilih algoritma, atur seed, lalu jalankan audit ulang.
+      </p>
+
+      {/* Subtabs */}
+      <div className="flex gap-6 border-b mb-5" style={{ borderColor: "var(--line)" }}>
+        <button
+          onClick={() => setMode("generate")}
+          className="text-[13.5px] pb-2.5 border-b-[1.5px] transition-colors cursor-pointer bg-transparent"
+          style={{
+            color: mode === "generate" ? "var(--ink)" : "var(--ink-soft)",
+            borderBottomColor: mode === "generate" ? "var(--accent)" : "transparent",
+            fontWeight: mode === "generate" ? 500 : 400
+          }}
+        >
+          Generator bawaan
+        </button>
+        <button
+          onClick={() => setMode("upload")}
+          className="text-[13.5px] pb-2.5 border-b-[1.5px] transition-colors cursor-pointer bg-transparent"
+          style={{
+            color: mode === "upload" ? "var(--ink)" : "var(--ink-soft)",
+            borderBottomColor: mode === "upload" ? "var(--accent)" : "transparent",
+            fontWeight: mode === "upload" ? 500 : 400
+          }}
+        >
+          Unggah dataset eksternal
+        </button>
+        <div className="ml-auto text-xs self-center" style={{ color: "var(--ink-faint)" }}>
+          {mode === "generate" ? "7 algoritma tersedia" : "Format CSV / TXT"}
         </div>
-        <span className="text-xs text-slate-400 hidden sm:inline-block">
-          {mode === "generate" ? "7 Algoritma Tersedia" : "Format: CSV / TXT"}
-        </span>
       </div>
 
       {mode === "generate" ? (
-        <div className="space-y-4">
-          {/* Algorithm Grid */}
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-2">
-              Pilih Algoritma PRNG
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
-              {algorithmsList.map((algo) => {
-                const isSelected = selectedAlgorithm === algo;
-                const meta = ALGORITHM_METADATA[algo];
-                return (
-                  <button
-                    key={algo}
-                    onClick={() => setSelectedAlgorithm(algo)}
-                    className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all ${
-                      isSelected
-                        ? "border-blue-500 bg-blue-600/15 text-white shadow-sm"
-                        : "border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                    }`}
-                  >
-                    <span className="font-semibold text-xs text-white truncate w-full">
-                      {meta.name.split(" ")[0]}
-                    </span>
-                    <span className="text-[10px] text-slate-400 mt-1 truncate w-full">
-                      {meta.period}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+        <div>
+          <div className="text-[13px] mb-2.5" style={{ color: "var(--ink-soft)" }}>
+            Algoritma PRNG
           </div>
 
-          {/* Selected Algorithm Description Banner */}
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-              <span className="font-semibold text-slate-200 text-sm">
-                {currentMeta.name}
-              </span>
-              <span className="text-[11px] font-mono text-blue-400">
-                Kategori: {currentMeta.category}
-              </span>
-            </div>
-            <p className="mt-1 text-slate-400">{currentMeta.description}</p>
-            <p className="mt-1 text-[11px] text-slate-400">
-              <strong className="text-amber-400">Karakteristik Kunci:</strong>{" "}
-              {currentMeta.flawOrCharacteristic}
+          {/* Algorithm List */}
+          <div className="border rounded-md overflow-hidden" style={{ borderColor: "var(--line)" }}>
+            {algorithmsList.map((algo) => {
+              const isSelected = selectedAlgorithm === algo;
+              return (
+                <div
+                  key={algo}
+                  onClick={() => setSelectedAlgorithm(algo)}
+                  className="algo-row grid items-center cursor-pointer transition-colors"
+                  style={{
+                    gridTemplateColumns: "3px 1fr 150px 160px",
+                    padding: "12px 18px 12px 0",
+                    borderBottom: "1px solid var(--line)",
+                    background: isSelected ? "var(--accent-tint)" : "transparent"
+                  }}
+                >
+                  <div
+                    className="self-stretch"
+                    style={{ background: isSelected ? "var(--accent)" : "transparent" }}
+                  />
+                  <div className="text-[13.5px] font-medium pl-4" style={{ color: "var(--ink)" }}>
+                    {getAlgoShortName(algo)}
+                  </div>
+                  <div className="text-[12.5px] tnum" style={{ color: "var(--ink-faint)" }}>
+                    {getAlgoRange(algo)}
+                  </div>
+                  <div className="text-xs text-right" style={{ color: "var(--ink-faint)" }}>
+                    {getAlgoCatShort(algo)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Algorithm Detail */}
+          <div className="py-4 px-1 border-b" style={{ borderColor: "var(--line)" }}>
+            <h4 className="text-[14.5px] font-semibold mb-1.5" style={{ color: "var(--ink)" }}>
+              {currentMeta.name}
+            </h4>
+            <p className="text-[13px] leading-relaxed mb-1.5 max-w-2xl" style={{ color: "var(--ink-soft)" }}>
+              {currentMeta.description} Karakteristik kunci: {currentMeta.flawOrCharacteristic}
             </p>
-          </div>
+            <span className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+              Kategori: {currentMeta.category}
+            </span>
 
-          {/* Dynamic Options for LCG */}
-          {selectedAlgorithm === "lcg" && (
-            <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-300">
-                  Preset Parameter LCG
-                </span>
-                <div className="flex flex-wrap gap-1">
+            {/* Dynamic Options for LCG */}
+            {selectedAlgorithm === "lcg" && (
+              <div className="mt-4 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  <span className="text-xs font-medium" style={{ color: "var(--ink-soft)" }}>
+                    Preset Parameter:
+                  </span>
                   {Object.keys(LCG_PRESETS).map((key) => (
                     <button
                       key={key}
                       onClick={() => handlePresetChange(key)}
-                      className={`rounded px-2 py-0.5 text-[11px] border font-mono transition-colors ${
-                        lcgPreset === key
-                          ? "border-blue-500 bg-blue-500/20 text-blue-300"
-                          : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
-                      }`}
+                      className="px-2 py-0.5 text-xs rounded border transition-colors cursor-pointer"
+                      style={{
+                        borderColor: lcgPreset === key ? "var(--accent)" : "var(--line-strong)",
+                        background: lcgPreset === key ? "var(--accent-tint)" : "transparent",
+                        color: lcgPreset === key ? "var(--accent)" : "var(--ink-soft)"
+                      }}
                     >
                       {key}
                     </button>
                   ))}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-[11px] text-slate-400 font-mono mb-1">
-                    Multiplier (a)
-                  </label>
-                  <input
-                    type="number"
-                    value={lcgParams.a}
-                    onChange={(e) => {
-                      setLcgPreset("custom");
-                      setLcgParams({ ...lcgParams, a: Number(e.target.value) });
-                    }}
-                    className="w-full rounded border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 font-mono mb-1">
-                    Increment (c)
-                  </label>
-                  <input
-                    type="number"
-                    value={lcgParams.c}
-                    onChange={(e) => {
-                      setLcgPreset("custom");
-                      setLcgParams({ ...lcgParams, c: Number(e.target.value) });
-                    }}
-                    className="w-full rounded border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 font-mono mb-1">
-                    Modulus (m)
-                  </label>
-                  <input
-                    type="number"
-                    value={lcgParams.m}
-                    onChange={(e) => {
-                      setLcgPreset("custom");
-                      setLcgParams({ ...lcgParams, m: Number(e.target.value) });
-                    }}
-                    className="w-full rounded border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs mb-1" style={{ color: "var(--ink-faint)" }}>
+                      Multiplier (a)
+                    </label>
+                    <input
+                      type="number"
+                      value={lcgParams.a}
+                      onChange={(e) => {
+                        setLcgPreset("custom");
+                        setLcgParams({ ...lcgParams, a: Number(e.target.value) });
+                      }}
+                      className="w-full border rounded-md px-3 py-1.5 text-xs tnum"
+                      style={{
+                        background: "var(--bg)",
+                        borderColor: "var(--line-strong)",
+                        color: "var(--ink)"
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs mb-1" style={{ color: "var(--ink-faint)" }}>
+                      Increment (c)
+                    </label>
+                    <input
+                      type="number"
+                      value={lcgParams.c}
+                      onChange={(e) => {
+                        setLcgPreset("custom");
+                        setLcgParams({ ...lcgParams, c: Number(e.target.value) });
+                      }}
+                      className="w-full border rounded-md px-3 py-1.5 text-xs tnum"
+                      style={{
+                        background: "var(--bg)",
+                        borderColor: "var(--line-strong)",
+                        color: "var(--ink)"
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs mb-1" style={{ color: "var(--ink-faint)" }}>
+                      Modulus (m)
+                    </label>
+                    <input
+                      type="number"
+                      value={lcgParams.m}
+                      onChange={(e) => {
+                        setLcgPreset("custom");
+                        setLcgParams({ ...lcgParams, m: Number(e.target.value) });
+                      }}
+                      className="w-full border rounded-md px-3 py-1.5 text-xs tnum"
+                      style={{
+                        background: "var(--bg)",
+                        borderColor: "var(--line-strong)",
+                        color: "var(--ink)"
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Dynamic Options for Middle-Square */}
-          {selectedAlgorithm === "ms" && (
-            <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3">
-              <label className="block text-xs font-medium text-slate-300 mb-2">
-                Panjang Digit Ekstraksi (Middle-Square)
-              </label>
-              <div className="flex space-x-2">
-                {[4, 6, 8, 10].map((d) => (
-                  <button
-                    key={d}
-                    onClick={() => setMsDigits(d)}
-                    className={`rounded px-3 py-1 text-xs font-mono border transition-colors ${
-                      msDigits === d
-                        ? "border-blue-500 bg-blue-500/20 text-blue-300"
-                        : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    {d} Digit
-                  </button>
-                ))}
+            {/* Dynamic Options for Middle-Square */}
+            {selectedAlgorithm === "ms" && (
+              <div className="mt-4 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
+                <span className="text-xs font-medium block mb-2" style={{ color: "var(--ink-soft)" }}>
+                  Panjang Digit Tengah:
+                </span>
+                <div className="flex gap-2">
+                  {[4, 6, 8, 10].map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => setMsDigits(d)}
+                      className="px-3 py-1 text-xs rounded border transition-colors cursor-pointer"
+                      style={{
+                        borderColor: msDigits === d ? "var(--accent)" : "var(--line-strong)",
+                        background: msDigits === d ? "var(--accent-tint)" : "transparent",
+                        color: msDigits === d ? "var(--accent)" : "var(--ink-soft)"
+                      }}
+                    >
+                      {d} Digit
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* Seed & Sample Count Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Param Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 my-5">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-slate-300">
-                  Nilai Seed (Awal)
-                </label>
+              <div className="flex justify-between items-center text-[12.5px] mb-2" style={{ color: "var(--ink-soft)" }}>
+                <span>Nilai seed (awal)</span>
                 <button
                   onClick={handleRandomSeed}
-                  className="text-[11px] text-blue-400 hover:text-blue-300 underline underline-offset-2"
+                  className="bg-transparent border-none p-0 cursor-pointer text-xs"
+                  style={{ color: "var(--accent)" }}
                 >
-                  Acak Seed Baru
+                  Acak seed baru
                 </button>
               </div>
               <input
                 type="number"
                 value={seed}
                 onChange={(e) => setSeed(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
+                className="w-full border rounded-md px-3.5 py-2.5 text-sm tnum"
+                style={{
+                  background: "var(--bg)",
+                  borderColor: "var(--line-strong)",
+                  color: "var(--ink)"
+                }}
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-slate-300">
-                  Jumlah Sampel Bilangan
-                </label>
-                <div className="flex space-x-1">
-                  {[1000, 10000, 50000, 100000].map((count) => (
-                    <button
-                      key={count}
-                      onClick={() => setSampleCount(count)}
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-mono border transition-colors ${
-                        sampleCount === count
-                          ? "border-blue-500 bg-blue-500/20 text-blue-300"
-                          : "border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200"
-                      }`}
-                    >
-                      {count >= 1000 ? `${count / 1000}k` : count}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex justify-between items-center text-[12.5px] mb-2" style={{ color: "var(--ink-soft)" }}>
+                <span>Jumlah sampel bilangan</span>
               </div>
               <input
                 type="number"
@@ -342,12 +389,37 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                 min={100}
                 max={200000}
                 onChange={(e) => setSampleCount(Math.max(100, Number(e.target.value)))}
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white font-mono focus:border-blue-500 focus:outline-none"
+                className="w-full border rounded-md px-3.5 py-2.5 text-sm tnum"
+                style={{
+                  background: "var(--bg)",
+                  borderColor: "var(--line-strong)",
+                  color: "var(--ink)"
+                }}
               />
+              <div className="flex gap-5 mt-2.5">
+                {[1000, 10000, 50000, 100000].map((cnt) => {
+                  const label = cnt >= 1000 ? `${cnt / 1000}k` : `${cnt}`;
+                  const isActive = sampleCount === cnt;
+                  return (
+                    <button
+                      key={cnt}
+                      onClick={() => setSampleCount(cnt)}
+                      className="text-[12.5px] pb-1 border-b-[1.5px] cursor-pointer bg-transparent transition-colors"
+                      style={{
+                        color: isActive ? "var(--ink)" : "var(--ink-faint)",
+                        borderBottomColor: isActive ? "var(--accent)" : "transparent",
+                        fontWeight: isActive ? 500 : 400
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Run Action */}
+          {/* Run Button */}
           <button
             onClick={() =>
               onRunGenerate(
@@ -359,17 +431,21 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
               )
             }
             disabled={isComputing}
-            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 disabled:opacity-50 transition-colors"
+            className="w-full text-white font-semibold py-3.5 px-4 rounded-md text-sm cursor-pointer transition-opacity disabled:opacity-50"
+            style={{ background: "var(--accent)" }}
           >
             {isComputing
-              ? "Menjalankan Komputasi Web Worker..."
-              : "Jalankan Generasi & Audit Statistik"}
+              ? "Menjalankan komputasi worker..."
+              : "Jalankan generasi & audit statistik"}
           </button>
         </div>
       ) : (
-        /* Upload External Data Mode */
-        <div className="space-y-4 py-2">
-          <div className="rounded-lg border-2 border-dashed border-slate-700 bg-slate-950/40 p-6 text-center">
+        /* Upload Mode */
+        <div className="py-6 space-y-4">
+          <div
+            className="border-2 border-dashed rounded-md p-8 text-center"
+            style={{ borderColor: "var(--line-strong)", background: "var(--bg-subtle)" }}
+          >
             <input
               type="file"
               accept=".csv,.txt"
@@ -377,24 +453,31 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
               className="hidden"
               id="external-data-input"
             />
-            <label
-              htmlFor="external-data-input"
-              className="cursor-pointer inline-flex flex-col items-center justify-center"
-            >
-              <div className="rounded-full bg-blue-600/20 p-3 border border-blue-500/30 text-blue-400 mb-2 font-mono text-sm">
-                UPLOAD
+            <label htmlFor="external-data-input" className="cursor-pointer inline-block">
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3"
+                style={{ background: "var(--accent-tint)", color: "var(--accent)" }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
               </div>
-              <span className="text-sm font-medium text-slate-200">
-                Pilih File CSV atau TXT
+              <span className="text-sm font-medium block" style={{ color: "var(--ink)" }}>
+                Pilih Berkas CSV atau TXT
               </span>
-              <span className="mt-1 text-xs text-slate-400">
-                Format angka satu kolom atau nilai dipisah koma (minimal 100 nilai)
+              <span className="text-xs mt-1 block" style={{ color: "var(--ink-faint)" }}>
+                Satu angka per baris atau nilai dipisah koma (minimal 100 sampel)
               </span>
             </label>
           </div>
 
           {uploadError && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-950/20 p-3 text-xs text-rose-400">
+            <div
+              className="p-3 rounded-md text-xs"
+              style={{ background: "var(--fail-tint)", color: "var(--fail)" }}
+            >
               {uploadError}
             </div>
           )}

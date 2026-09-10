@@ -2,54 +2,95 @@
 @import "katex/dist/katex.min.css";
 
 :root {
-  --background: #090d16;
-  --foreground: #f1f5f9;
-  --card-bg: #0f172a;
-  --card-border: #1e293b;
-  --card-hover: #1e293b;
-  --accent: #3b82f6;
-  --accent-glow: rgba(59, 130, 246, 0.15);
+  --bg: #FFFFFF;
+  --bg-subtle: #F6F6F5;
+  --ink: #16181A;
+  --ink-soft: #5B6066;
+  --ink-faint: #9AA0A6;
+  --line: #E4E6E8;
+  --line-strong: #D0D4D8;
+
+  --accent: #1F3A5F;
+  --accent-tint: #EAF0F7;
+  --pass: #1E7B4D;
+  --pass-tint: #EAF5EE;
+  --fail: #B23A2E;
+  --fail-tint: #FBEBE9;
+
+  --canvas: #111214;
+}
+
+html.dark {
+  --bg: #15171A;
+  --bg-subtle: #1C1F23;
+  --ink: #EDEEF0;
+  --ink-soft: #9BA1A8;
+  --ink-faint: #6B7075;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.17);
+
+  --accent: #7FA8DB;
+  --accent-tint: rgba(127, 168, 219, 0.14);
+  --pass: #63C08C;
+  --pass-tint: rgba(99, 192, 140, 0.13);
+  --fail: #E28377;
+  --fail-tint: rgba(226, 131, 119, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transition: background 0.2s ease, color 0.2s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+.serif {
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+  background: var(--line-strong);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--ink-faint);
 }
 
-/* KaTeX custom override for dark theme */
+/* KaTeX custom styles */
 .katex {
-  color: #93c5fd !important;
+  color: var(--ink) !important;
   font-size: 1.05em;
 }
 
 .katex-display {
-  margin: 0.75em 0 !important;
+  margin: 0.5em 0 !important;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.5rem 0;
 }
