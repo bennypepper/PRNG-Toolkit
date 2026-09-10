@@ -10,8 +10,13 @@ import {
   runCompleteStatisticalAudit,
   StatisticalAuditSummary
 } from "../lib/stats/tests";
+import { Translations } from "../lib/i18n/translations";
 
-export const SideBySideDuel: React.FC = () => {
+interface SideBySideDuelProps {
+  t: Translations;
+}
+
+export const SideBySideDuel: React.FC<SideBySideDuelProps> = ({ t }) => {
   const [algoA, setAlgoA] = useState<PRNGAlgorithm>("randu");
   const [algoB, setAlgoB] = useState<PRNGAlgorithm>("pcg32");
   const [seed, setSeed] = useState<number>(42);
@@ -137,21 +142,21 @@ export const SideBySideDuel: React.FC = () => {
       {/* Control Header */}
       <div className="border-b pb-6" style={{ borderColor: "var(--line)" }}>
         <h2 className="serif text-2xl font-semibold mb-1" style={{ color: "var(--ink)" }}>
-          Komparasi Duel: Evaluasi Komparatif 2 PRNG
+          {t.duelTitle}
         </h2>
         <p className="text-[13px] mb-6" style={{ color: "var(--ink-soft)" }}>
-          Bandingkan perilaku acak, integritas visual 2D noise, dan hasil audit NIST secara langsung.
+          {t.duelSubtitle}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
-              Generator A (Kiri)
+            <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--ink-soft)" }}>
+              {t.duelSideA}
             </label>
             <select
               value={algoA}
               onChange={(e) => setAlgoA(e.target.value as PRNGAlgorithm)}
-              className="w-full border rounded-md px-3 py-2 text-xs"
+              className="w-full border rounded-md px-3 py-2 text-xs cursor-pointer hover:border-[var(--line-strong)]"
               style={{
                 background: "var(--bg)",
                 borderColor: "var(--line-strong)",
@@ -167,13 +172,13 @@ export const SideBySideDuel: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
-              Generator B (Kanan)
+            <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--ink-soft)" }}>
+              {t.duelSideB}
             </label>
             <select
               value={algoB}
               onChange={(e) => setAlgoB(e.target.value as PRNGAlgorithm)}
-              className="w-full border rounded-md px-3 py-2 text-xs"
+              className="w-full border rounded-md px-3 py-2 text-xs cursor-pointer hover:border-[var(--line-strong)]"
               style={{
                 background: "var(--bg)",
                 borderColor: "var(--line-strong)",
@@ -189,14 +194,14 @@ export const SideBySideDuel: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs mb-1.5" style={{ color: "var(--ink-faint)" }}>
-              Seed Bersama
+            <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--ink-soft)" }}>
+              {t.duelSeedLabel}
             </label>
             <input
               type="number"
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              className="w-full border rounded-md px-3 py-2 text-xs tnum"
+              className="w-full border rounded-md px-3 py-2 text-xs tnum font-mono"
               style={{
                 background: "var(--bg)",
                 borderColor: "var(--line-strong)",
@@ -209,10 +214,10 @@ export const SideBySideDuel: React.FC = () => {
             <button
               onClick={runDuel}
               disabled={isRunning}
-              className="w-full text-white font-semibold py-2 px-4 rounded-md text-xs cursor-pointer transition-opacity disabled:opacity-50"
+              className="w-full text-white font-semibold py-2 px-4 rounded-md text-xs cursor-pointer transition-all hover:opacity-90 active:scale-95 active:font-bold disabled:opacity-50 shadow-xs"
               style={{ background: "var(--accent)" }}
             >
-              {isRunning ? "Menjalankan..." : "Mulai Uji Duel"}
+              {isRunning ? t.duelRunningBtn : t.duelStartBtn}
             </button>
           </div>
         </div>
@@ -250,10 +255,10 @@ export const SideBySideDuel: React.FC = () => {
               >
                 <div>
                   <span className="text-xs font-semibold">
-                    {dataA.audit.passedCount}/{dataA.audit.totalTests} Uji Lolos
+                    {t.duelTestsPassed(dataA.audit.passedCount, dataA.audit.totalTests)}
                   </span>
                   <div className="text-[11.5px] tnum mt-0.5" style={{ color: "var(--ink-soft)" }}>
-                    Entropi: {dataA.audit.shannonEntropy.toFixed(4)} bit/byte
+                    {t.duelEntropyLabel} {dataA.audit.shannonEntropy.toFixed(4)} bit/byte
                   </div>
                 </div>
                 <span className="text-xs tnum" style={{ color: "var(--ink-soft)" }}>
@@ -275,18 +280,18 @@ export const SideBySideDuel: React.FC = () => {
 
               {/* Tests */}
               <div className="border rounded overflow-hidden" style={{ borderColor: "var(--line)" }}>
-                {dataA.audit.tests.map((t) => (
+                {dataA.audit.tests.map((testItem) => (
                   <div
-                    key={t.id}
+                    key={testItem.id}
                     className="flex justify-between items-center px-3 py-2 border-b text-xs"
                     style={{ borderColor: "var(--line)" }}
                   >
-                    <span style={{ color: "var(--ink)" }}>{t.name}</span>
+                    <span style={{ color: "var(--ink)" }}>{testItem.name}</span>
                     <span
                       className="font-medium tnum"
-                      style={{ color: t.passed === true ? "var(--pass)" : "var(--fail)" }}
+                      style={{ color: testItem.passed === true ? "var(--pass)" : "var(--fail)" }}
                     >
-                      {t.passed === true ? "LULUS" : "GAGAL"}
+                      {testItem.passed === true ? t.testPassedLabel : t.testFailedLabel}
                     </span>
                   </div>
                 ))}
@@ -300,7 +305,7 @@ export const SideBySideDuel: React.FC = () => {
           <div className="border-b pb-3.5" style={{ borderColor: "var(--line)" }}>
             <div className="flex justify-between items-center mb-1">
               <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-                Sisi B
+                {t.duelSideB}
               </span>
               <span className="text-xs tnum" style={{ color: "var(--ink-faint)" }}>
                 {ALGORITHM_METADATA[algoB].period}
@@ -325,10 +330,10 @@ export const SideBySideDuel: React.FC = () => {
               >
                 <div>
                   <span className="text-xs font-semibold">
-                    {dataB.audit.passedCount}/{dataB.audit.totalTests} Uji Lolos
+                    {t.duelTestsPassed(dataB.audit.passedCount, dataB.audit.totalTests)}
                   </span>
                   <div className="text-[11.5px] tnum mt-0.5" style={{ color: "var(--ink-soft)" }}>
-                    Entropi: {dataB.audit.shannonEntropy.toFixed(4)} bit/byte
+                    {t.duelEntropyLabel} {dataB.audit.shannonEntropy.toFixed(4)} bit/byte
                   </div>
                 </div>
                 <span className="text-xs tnum" style={{ color: "var(--ink-soft)" }}>
@@ -350,18 +355,18 @@ export const SideBySideDuel: React.FC = () => {
 
               {/* Tests */}
               <div className="border rounded overflow-hidden" style={{ borderColor: "var(--line)" }}>
-                {dataB.audit.tests.map((t) => (
+                {dataB.audit.tests.map((testItem) => (
                   <div
-                    key={t.id}
+                    key={testItem.id}
                     className="flex justify-between items-center px-3 py-2 border-b text-xs"
                     style={{ borderColor: "var(--line)" }}
                   >
-                    <span style={{ color: "var(--ink)" }}>{t.name}</span>
+                    <span style={{ color: "var(--ink)" }}>{testItem.name}</span>
                     <span
                       className="font-medium tnum"
-                      style={{ color: t.passed === true ? "var(--pass)" : "var(--fail)" }}
+                      style={{ color: testItem.passed === true ? "var(--pass)" : "var(--fail)" }}
                     >
-                      {t.passed === true ? "LULUS" : "GAGAL"}
+                      {testItem.passed === true ? t.testPassedLabel : t.testFailedLabel}
                     </span>
                   </div>
                 ))}

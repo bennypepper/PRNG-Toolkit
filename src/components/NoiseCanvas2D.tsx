@@ -1,17 +1,20 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { Translations } from "../lib/i18n/translations";
 
 interface NoiseCanvas2DProps {
   numbers: number[] | null;
   modulus: number;
   algorithmName: string;
+  t: Translations;
 }
 
 export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
   numbers,
   modulus,
-  algorithmName
+  algorithmName,
+  t
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [renderMode, setRenderMode] = useState<"grayscale" | "binary">("grayscale");
@@ -34,7 +37,6 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
     const totalPixels = width * height;
 
     if (!numbers || numbers.length === 0) {
-      // Empty placeholder
       for (let i = 0; i < totalPixels * 4; i += 4) {
         data[i] = 17;
         data[i + 1] = 18;
@@ -86,55 +88,59 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
     ctx.putImageData(imgData, 0, 0);
   }, [numbers, modulus, renderMode, resolution]);
 
+  const modeLabel = renderMode === "grayscale" ? t.noiseModeGrayscale : t.noiseModeBinary;
+
   return (
-    <div>
-      <div className="flex justify-between items-baseline mb-3.5">
-        <div>
-          <h3 className="text-[15px] font-semibold mb-1" style={{ color: "var(--ink)" }}>
-            Visualisasi noise bitmap 2D
-          </h3>
-          <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            {renderMode === "grayscale" ? "Grayscale" : "Biner (Bitstream)"} · {resolution}×{resolution} — pemetaan kerapatan bit untuk mendeteksi artefak visual.
-          </p>
+    <div className="flex flex-col h-full justify-between">
+      <div>
+        <div className="flex justify-between items-baseline mb-3 gap-2">
+          <div>
+            <h3 className="text-[15px] font-semibold mb-0.5" style={{ color: "var(--ink)" }}>
+              {t.noiseTitle}
+            </h3>
+            <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+              {t.noiseSubtitle(modeLabel, resolution)}
+            </p>
+          </div>
+
+          <div className="flex gap-1.5 text-xs shrink-0">
+            <button
+              onClick={() => setRenderMode(renderMode === "grayscale" ? "binary" : "grayscale")}
+              className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-medium"
+              style={{
+                borderColor: "var(--line-strong)",
+                color: "var(--ink-soft)"
+              }}
+            >
+              {t.noiseBtnToggle(renderMode)}
+            </button>
+            <button
+              onClick={() => setResolution(resolution === 256 ? 512 : 256)}
+              className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-mono"
+              style={{
+                borderColor: "var(--line-strong)",
+                color: "var(--ink-soft)"
+              }}
+            >
+              {resolution}px
+            </button>
+          </div>
         </div>
 
-        <div className="flex gap-2 text-xs">
-          <button
-            onClick={() => setRenderMode(renderMode === "grayscale" ? "binary" : "grayscale")}
-            className="border px-2 py-0.5 rounded cursor-pointer transition-colors bg-transparent"
-            style={{
-              borderColor: "var(--line-strong)",
-              color: "var(--ink-soft)"
-            }}
-          >
-            {renderMode === "grayscale" ? "Mode: Biner" : "Mode: Grayscale"}
-          </button>
-          <button
-            onClick={() => setResolution(resolution === 256 ? 512 : 256)}
-            className="border px-2 py-0.5 rounded cursor-pointer transition-colors bg-transparent"
-            style={{
-              borderColor: "var(--line-strong)",
-              color: "var(--ink-soft)"
-            }}
-          >
-            {resolution === 256 ? "512px" : "256px"}
-          </button>
+        <div
+          className="w-full aspect-square rounded overflow-hidden relative shadow-inner flex items-center justify-center border"
+          style={{ background: "var(--canvas)", borderColor: "var(--line)" }}
+        >
+          <canvas
+            ref={canvasRef}
+            className="w-full h-full block"
+            style={{ imageRendering: "pixelated" }}
+          />
         </div>
       </div>
 
-      <div
-        className="w-full aspect-square rounded overflow-hidden relative shadow-inner flex items-center justify-center"
-        style={{ background: "var(--canvas)" }}
-      >
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full block"
-          style={{ imageRendering: "pixelated" }}
-        />
-      </div>
-
-      <p className="text-[13px] leading-relaxed mt-3.5" style={{ color: "var(--ink-soft)" }}>
-        Generator berkualitas seperti <i className="serif" style={{ color: "var(--ink)" }}>MT19937</i> menghasilkan tekstur statis murni tanpa pola teratur. Generator yang cacat, seperti <i className="serif" style={{ color: "var(--ink)" }}>RANDU</i> atau <i className="serif" style={{ color: "var(--ink)" }}>Middle-Square</i>, akan menampilkan garis diagonal atau blok statis beku.
+      <p className="text-[12.5px] leading-relaxed mt-3" style={{ color: "var(--ink-soft)" }}>
+        {t.noiseCaption}
       </p>
     </div>
   );

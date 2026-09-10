@@ -2,23 +2,25 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { Translations } from "../lib/i18n/translations";
 
 interface Hyperplane3DProps {
   numbers: number[] | null;
   modulus: number;
   algorithmName: string;
+  t: Translations;
 }
 
 export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
   numbers,
   modulus,
-  algorithmName
+  algorithmName,
+  t
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
   const autoRotateRef = useRef<boolean>(true);
 
-  // Sync ref with state so animation loop sees live updates immediately
   useEffect(() => {
     autoRotateRef.current = autoRotate;
   }, [autoRotate]);
@@ -36,7 +38,7 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
     if (!mount) return;
 
     const width = mount.clientWidth || 320;
-    const height = width; // 1:1 aspect ratio
+    const height = width;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x111214);
@@ -57,7 +59,6 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
     scene.add(group);
     groupRef.current = group;
 
-    // Unit Cube Wireframe
     const boxGeometry = new THREE.BoxGeometry(2, 2, 2);
     const edges = new THREE.EdgesGeometry(boxGeometry);
     const lineMaterial = new THREE.LineBasicMaterial({
@@ -67,7 +68,6 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
     const wireframe = new THREE.LineSegments(edges, lineMaterial);
     group.add(wireframe);
 
-    // Inner coordinate axes
     const axesHelper = new THREE.AxesHelper(1.15);
     group.add(axesHelper);
 
@@ -75,7 +75,6 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
     const animate = () => {
       animationId = requestAnimationFrame(animate);
 
-      // LIVE check using autoRotateRef
       if (autoRotateRef.current && groupRef.current && !isDraggingRef.current) {
         groupRef.current.rotation.y += 0.005;
         groupRef.current.rotation.x += 0.0015;
@@ -107,7 +106,6 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
     };
   }, []);
 
-  // Update Points Geometry
   useEffect(() => {
     const group = groupRef.current;
     if (!group || !numbers || numbers.length < 3) return;
@@ -136,7 +134,6 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
       positions[idx + 1] = (yVal - 0.5) * 2;
       positions[idx + 2] = (zVal - 0.5) * 2;
 
-      // Clean monochromatic scientific point styling
       colors[idx] = 0.75 + xVal * 0.2;
       colors[idx + 1] = 0.8 + yVal * 0.15;
       colors[idx + 2] = 0.9;
@@ -190,67 +187,70 @@ export const Hyperplane3D: React.FC<Hyperplane3DProps> = ({
   };
 
   return (
-    <div>
-      <div className="flex justify-between items-baseline mb-3.5">
-        <div>
-          <h3 className="text-[15px] font-semibold mb-1" style={{ color: "var(--ink)" }}>
-            Kubus hiperplanar 3D
-          </h3>
-          <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            Marsaglia lattice — plot triplet (Xₙ, Xₙ₊₁, Xₙ₊₂), Teorema Marsaglia (1968).
-          </p>
+    <div className="flex flex-col h-full justify-between">
+      <div>
+        <div className="flex justify-between items-baseline mb-3 gap-2">
+          <div>
+            <h3 className="text-[15px] font-semibold mb-0.5" style={{ color: "var(--ink)" }}>
+              {t.cubeTitle}
+            </h3>
+            <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
+              {t.cubeSubtitle}
+            </p>
+          </div>
+
+          <div className="flex gap-1.5 text-xs shrink-0">
+            <button
+              onClick={() => setAutoRotate(!autoRotate)}
+              className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-medium"
+              style={{
+                borderColor: autoRotate ? "var(--accent)" : "var(--line-strong)",
+                color: autoRotate ? "var(--accent)" : "var(--ink-soft)",
+                background: autoRotate ? "var(--accent-tint)" : "transparent"
+              }}
+            >
+              {t.cubeAutoRotate(autoRotate)}
+            </button>
+            <button
+              onClick={setMarsagliaAlignment}
+              className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-medium"
+              style={{
+                borderColor: "var(--line-strong)",
+                color: "var(--ink-soft)"
+              }}
+            >
+              {t.cubeMarsagliaAngle}
+            </button>
+            <button
+              onClick={resetView}
+              className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-medium"
+              style={{
+                borderColor: "var(--line-strong)",
+                color: "var(--ink-soft)"
+              }}
+            >
+              {t.cubeReset}
+            </button>
+          </div>
         </div>
 
-        <div className="flex gap-2 text-xs">
-          <button
-            onClick={() => setAutoRotate(!autoRotate)}
-            className="border px-2 py-0.5 rounded cursor-pointer transition-colors bg-transparent"
-            style={{
-              borderColor: autoRotate ? "var(--accent)" : "var(--line-strong)",
-              color: autoRotate ? "var(--accent)" : "var(--ink-soft)"
-            }}
-          >
-            Auto-putar: {autoRotate ? "ON" : "OFF"}
-          </button>
-          <button
-            onClick={setMarsagliaAlignment}
-            className="border px-2 py-0.5 rounded cursor-pointer transition-colors bg-transparent"
-            style={{
-              borderColor: "var(--line-strong)",
-              color: "var(--ink-soft)"
-            }}
-          >
-            Sudut Marsaglia
-          </button>
-          <button
-            onClick={resetView}
-            className="border px-2 py-0.5 rounded cursor-pointer transition-colors bg-transparent"
-            style={{
-              borderColor: "var(--line-strong)",
-              color: "var(--ink-soft)"
-            }}
-          >
-            Reset
-          </button>
+        <div
+          className="w-full aspect-square rounded overflow-hidden relative shadow-inner cursor-grab active:cursor-grabbing border"
+          style={{ background: "var(--canvas)", borderColor: "var(--line)" }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+        >
+          <div className="absolute top-3 left-3 text-[11px] pointer-events-none select-none z-10" style={{ color: "rgba(255,255,255,0.55)" }}>
+            {t.cubeHint}
+          </div>
+          <div ref={mountRef} className="w-full h-full block" />
         </div>
       </div>
 
-      <div
-        className="w-full aspect-square rounded overflow-hidden relative shadow-inner cursor-grab active:cursor-grabbing"
-        style={{ background: "var(--canvas)" }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-      >
-        <div className="absolute top-3 left-3 text-[11px] pointer-events-none select-none" style={{ color: "rgba(255,255,255,0.55)" }}>
-          Geser kursor untuk memutar sudut pandang
-        </div>
-        <div ref={mountRef} className="w-full h-full block" />
-      </div>
-
-      <p className="text-[13px] leading-relaxed mt-3.5" style={{ color: "var(--ink-soft)" }}>
-        Generator modern seperti <i className="serif" style={{ color: "var(--ink)" }}>PCG32</i> dan <i className="serif" style={{ color: "var(--ink)" }}>MT19937</i> mengisi volume ruang secara seragam. Menguji <i className="serif" style={{ color: "var(--ink)" }}>RANDU</i> akan memperlihatkan seluruh titik terperangkap rapi hanya dalam 15 bidang datar paralel.
+      <p className="text-[12.5px] leading-relaxed mt-3" style={{ color: "var(--ink-soft)" }}>
+        {t.cubeCaption}
       </p>
     </div>
   );

@@ -4,9 +4,11 @@ import React, { useState, useEffect } from "react";
 import { TestResult } from "../lib/stats/tests";
 import { MathFormula } from "./MathFormula";
 import { StatChart } from "./StatChart";
+import { Translations } from "../lib/i18n/translations";
 
 interface TestResultsListProps {
   tests: TestResult[] | null;
+  t: Translations;
 }
 
 const TEST_FORMULAS: Record<string, string> = {
@@ -17,15 +19,15 @@ const TEST_FORMULAS: Record<string, string> = {
   poker: "X^2 = \\sum_{j=1}^{3} \\frac{(F_j - n \\cdot p_j)^2}{n \\cdot p_j} \\sim \\chi^2(2)"
 };
 
-export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
+export const TestResultsList: React.FC<TestResultsListProps> = ({ tests, t }) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!tests) return;
     const initialExpanded: Record<string, boolean> = {};
-    tests.forEach((t) => {
-      if (t.passed === false) {
-        initialExpanded[t.id] = true;
+    tests.forEach((test) => {
+      if (test.passed === false) {
+        initialExpanded[test.id] = true;
       }
     });
     setExpanded(initialExpanded);
@@ -41,8 +43,8 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
   const expandAll = () => {
     if (!tests) return;
     const all: Record<string, boolean> = {};
-    tests.forEach((t) => {
-      all[t.id] = true;
+    tests.forEach((test) => {
+      all[test.id] = true;
     });
     setExpanded(all);
   };
@@ -54,7 +56,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
   if (!tests || tests.length === 0) {
     return (
       <div className="px-6 py-8 sm:px-8 text-center" style={{ color: "var(--ink-faint)" }}>
-        <p className="text-xs">Belum ada hasil uji statistik yang tersedia.</p>
+        <p className="text-xs">{t.testsEmpty}</p>
       </div>
     );
   }
@@ -62,22 +64,40 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
   return (
     <div className="px-6 py-8 sm:px-8">
       {/* Header */}
-      <div className="flex justify-between items-baseline mb-4.5">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline mb-4.5 gap-3">
         <div>
           <h3 className="text-[15px] font-semibold mb-1" style={{ color: "var(--ink)" }}>
-            Rincian pengujian hipotesis statistik
+            {t.testsHeaderTitle}
           </h3>
           <p className="text-[12.5px]" style={{ color: "var(--ink-faint)" }}>
-            NIST SP 800-22 — klik baris untuk memeriksa formulasi dan nilai observasi.
+            {t.testsHeaderSubtitle}
           </p>
         </div>
 
-        <div className="flex gap-4 text-[12.5px]" style={{ color: "var(--accent)" }}>
-          <button onClick={expandAll} className="cursor-pointer bg-transparent border-none p-0">
-            Buka semua
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={expandAll}
+            className="px-2.5 py-1 rounded border text-xs font-medium cursor-pointer transition-all hover:bg-[var(--bg-subtle)] active:scale-95 active:font-bold hover:underline"
+            style={{
+              borderColor: "var(--line-strong)",
+              color: "var(--accent)",
+              background: "transparent"
+            }}
+          >
+            {t.testsOpenAll}
           </button>
-          <button onClick={collapseAll} className="cursor-pointer bg-transparent border-none p-0">
-            Tutup semua
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="px-2.5 py-1 rounded border text-xs font-medium cursor-pointer transition-all hover:bg-[var(--bg-subtle)] active:scale-95 active:font-bold hover:underline"
+            style={{
+              borderColor: "var(--line-strong)",
+              color: "var(--ink-soft)",
+              background: "transparent"
+            }}
+          >
+            {t.testsCloseAll}
           </button>
         </div>
       </div>
@@ -164,7 +184,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
                   <div className="border-l-2 pl-4 space-y-3" style={{ borderColor: "var(--line-strong)" }}>
                     <div>
                       <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
-                        Hipotesis Nol (H₀) &amp; Kriteria Ambang
+                        {t.testHypothesisHeader}
                       </div>
                       <p className="text-[13px] leading-relaxed mb-2" style={{ color: "var(--ink-soft)" }}>
                         {test.nullHypothesis}
@@ -177,7 +197,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
                     {TEST_FORMULAS[test.id] && (
                       <div className="pt-2 border-t" style={{ borderColor: "var(--line)" }}>
                         <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
-                          Formulasi Matematis (NIST Standard)
+                          {t.testFormulaHeader}
                         </div>
                         <div className="overflow-x-auto py-1">
                           <MathFormula math={TEST_FORMULAS[test.id]} />
@@ -190,7 +210,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
                   <div className="space-y-4">
                     <div>
                       <div className="text-[11.5px] font-medium mb-2" style={{ color: "var(--ink-faint)" }}>
-                        Rincian Metrik Terkalkulasi
+                        {t.testMetricsHeader}
                       </div>
                       <div className="space-y-1.5 text-xs">
                         {Object.entries(test.details).map(([key, val]) => (
@@ -212,7 +232,7 @@ export const TestResultsList: React.FC<TestResultsListProps> = ({ tests }) => {
                     {test.chartType && test.chartData && (
                       <div className="pt-2">
                         <div className="text-[11.5px] font-medium mb-1.5" style={{ color: "var(--ink-faint)" }}>
-                          Distribusi Observasi vs Ekspektasi
+                          {t.testChartHeader}
                         </div>
                         <StatChart type={test.chartType} data={test.chartData} />
                       </div>
