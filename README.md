@@ -36,7 +36,7 @@ Each test evaluates an explicit Null Hypothesis ($H_0$) against critical signifi
 - **Runs Test**: Evaluates bit oscillation frequency to detect premature clustering or unnatural alternation patterns.
 - **Chi-Square Uniformity Test**: Quantifies empirical deviation across 10 equiprobable sub-intervals against uniform distribution expectations ($df = 9, \chi^2 \le 16.919$).
 - **Serial Autocorrelation Test (Lag-1)**: Tests linear independence between adjacent sequence elements $X_i$ and $X_{i+1}$ using normalized $Z$-scores ($|Z| \le 1.96$).
-- **Poker Test**: Evaluates joint 4-bit hand combinations (all different, one pair, two pair, three/four of a kind) to ensure multivariate uniformity.
+- **Poker Test**: Evaluates joint 3-digit hand combinations (all distinct ~72%, one pair ~27%, three of a kind ~1%) to verify multinomial probability compliance.
 - **Shannon Information Entropy**: Calculates information density per byte; theoretical maximum for ideal uniform random bytes is 8.0000 bits/byte.
 
 ### 4. Dual Viewport Visualizers
