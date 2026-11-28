@@ -5,10 +5,15 @@ import {
   PRNGAlgorithm,
   LCGParams,
   LCG_PRESETS,
-  ALGORITHM_METADATA
+  ALGORITHM_METADATA,
+  validateLcgParams
 } from "../lib/prng/algorithms";
+import {
+  DatasetParseError,
+  MAX_UPLOAD_BYTES,
+  parseNumericRows
+} from "../lib/import/csv";
 import { Translations } from "../lib/i18n/translations";
-import Papa from "papaparse";
 
 interface GeneratorPanelProps {
   onRunGenerate: (
@@ -18,7 +23,7 @@ interface GeneratorPanelProps {
     lcgParams?: LCGParams,
     msDigits?: number
   ) => void;
-  onRunAuditUploaded: (numbers: number[], modulus: number) => void;
+  onRunAuditUploaded: (numbers: number[], modulus: number, filename: string) => void;
   isComputing: boolean;
   selectedAlgorithm: PRNGAlgorithm;
   setSelectedAlgorithm: (algo: PRNGAlgorithm) => void;
@@ -28,6 +33,9 @@ interface GeneratorPanelProps {
   setSampleCount: (c: number) => void;
   t: Translations;
 }
+
+const MIN_SAMPLES = 100;
+const MAX_SAMPLES = 200000;
 
 export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
   onRunGenerate,
@@ -49,7 +57,10 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
     m: 4294967296
   });
   const [msDigits, setMsDigits] = useState<number>(8);
+  const [sampleInput, setSampleInput] = useState<string>(String(sampleCount));
+  const [seedInput, setSeedInput] = useState<string>(String(seed));
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
   const algorithmsList: PRNGAlgorithm[] = [
     "mt19937",
@@ -61,11 +72,44 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
     "bbs"
   ];
 
+  const lcgErrorKey = selectedAlgorithm === "lcg" ? validateLcgParams(lcgParams) : null;
+  const lcgErrorText =
+    lcgErrorKey === "lcgErrorMultiplier"
+      ? t.lcgErrorMultiplier
+      : lcgErrorKey === "lcgErrorIncrement"
+      ? t.lcgErrorIncrement
+      : lcgErrorKey === "lcgErrorModulus"
+      ? t.lcgErrorModulus
+      : null;
+
+  const commitSampleCount = (raw: string): number => {
+    const parsed = Math.trunc(Number(raw));
+    const clamped = Number.isFinite(parsed)
+      ? Math.max(MIN_SAMPLES, Math.min(MAX_SAMPLES, parsed))
+      : MIN_SAMPLES;
+    setSampleCount(clamped);
+    setSampleInput(String(clamped));
+    return clamped;
+  };
+
+  const commitSeed = (raw: string): number => {
+    const parsed = Math.trunc(Number(raw));
+    const nextSeed = Number.isFinite(parsed) ? parsed : 42;
+    setSeed(nextSeed);
+    setSeedInput(String(nextSeed));
+    return nextSeed;
+  };
+
   const handleRandomSeed = (e: React.MouseEvent) => {
     e.preventDefault();
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);
-    setSeed(array[0] % 10000000);
+    let next = array[0] % 10000000;
+    if (selectedAlgorithm === "randu" && next % 2 === 0) {
+      next += 1;
+    }
+    setSeed(next);
+    setSeedInput(String(next));
   };
 
   const handlePresetChange = (presetKey: string) => {
@@ -75,64 +119,111 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
     }
   };
 
+  const handleTriggerRun = () => {
+    if (lcgErrorText) return;
+    const finalSeed = commitSeed(seedInput);
+    const finalCount = commitSampleCount(sampleInput);
+    onRunGenerate(
+      selectedAlgorithm,
+      finalSeed,
+      finalCount,
+      selectedAlgorithm === "lcg" ? lcgParams : undefined,
+      selectedAlgorithm === "ms" ? msDigits : undefined
+    );
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError(null);
-    const file = e.target.files?.[0];
+    setUploadNotice(null);
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUploadError(t.uploadTooLargeError);
+      inputEl.value = "";
+      return;
+    }
+
     const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      if (!text) {
+    reader.onload = async (event) => {
+      const text = event.target?.result;
+      if (typeof text !== "string" || text.trim() === "") {
         setUploadError(t.uploadEmptyError);
+        inputEl.value = "";
         return;
       }
 
-      Papa.parse<string[]>(text, {
-        complete: (results) => {
-          const numbers: number[] = [];
-          for (const row of results.data) {
-            for (const cell of row) {
-              const cleaned = cell.trim();
-              if (cleaned !== "" && !isNaN(Number(cleaned))) {
-                numbers.push(Number(cleaned));
+      try {
+        const Papa = (await import("papaparse")).default;
+        Papa.parse<string[]>(text, {
+          skipEmptyLines: true,
+          complete: (results) => {
+            try {
+              const parsed = parseNumericRows(results.data);
+              const notes: string[] = [];
+              if (parsed.detectedColumn) {
+                notes.push(
+                  t.uploadNoticeColumn(
+                    parsed.detectedColumn,
+                    parsed.numbers.length.toLocaleString()
+                  )
+                );
               }
+              if (parsed.skippedNegativeCount > 0) {
+                notes.push(t.uploadNoticeSkippedNeg(parsed.skippedNegativeCount));
+              }
+              setUploadNotice(notes.length > 0 ? notes.join(" ") : null);
+              onRunAuditUploaded(parsed.numbers, parsed.modulus, file.name);
+            } catch (parseErr: unknown) {
+              if (parseErr instanceof DatasetParseError) {
+                if (parseErr.code === "empty") setUploadError(t.uploadEmptyError);
+                else if (parseErr.code === "negativeValues") setUploadError(t.uploadNegativeError);
+                else setUploadError(t.uploadMinError);
+              } else {
+                setUploadError(t.uploadEmptyError);
+              }
+            } finally {
+              inputEl.value = "";
             }
+          },
+          error: (err: Error) => {
+            setUploadError(`Error: ${err.message}`);
+            inputEl.value = "";
           }
-
-          if (numbers.length < 100) {
-            setUploadError(t.uploadMinError);
-            return;
-          }
-
-          const maxVal = Math.max(...numbers.slice(0, 1000));
-          const modulus = maxVal <= 1 ? 1 : Math.pow(2, Math.ceil(Math.log2(maxVal + 1)));
-          onRunAuditUploaded(numbers, modulus);
-        },
-        error: (err: any) => {
-          setUploadError(`Error: ${err.message}`);
-        }
-      });
+        });
+      } catch {
+        setUploadError(t.uploadEmptyError);
+        inputEl.value = "";
+      }
+    };
+    reader.onerror = () => {
+      setUploadError(t.uploadEmptyError);
+      inputEl.value = "";
     };
     reader.readAsText(file);
   };
 
   const currentMeta = t.algoMeta[selectedAlgorithm] || ALGORITHM_METADATA[selectedAlgorithm];
 
-  const getAlgoShortName = (algo: PRNGAlgorithm) => {
-    return t.algoMeta[algo]?.shortName || algo;
-  };
+  const getAlgoShortName = (algo: PRNGAlgorithm) => t.algoMeta[algo]?.shortName || algo;
+  const getAlgoRange = (algo: PRNGAlgorithm) => t.algoMeta[algo]?.range || "";
+  const getAlgoCatShort = (algo: PRNGAlgorithm) => t.algoMeta[algo]?.shortCategory || "";
 
-  const getAlgoRange = (algo: PRNGAlgorithm) => {
-    return t.algoMeta[algo]?.range || "";
-  };
-
-  const getAlgoCatShort = (algo: PRNGAlgorithm) => {
-    return t.algoMeta[algo]?.shortCategory || "";
-  };
+  const parsedSeedPreview = Math.trunc(Number(seedInput));
+  const showRanduZeroWarning =
+    selectedAlgorithm === "randu" && Number.isFinite(parsedSeedPreview) && parsedSeedPreview === 0;
+  const showRanduEvenNote =
+    selectedAlgorithm === "randu" &&
+    Number.isFinite(parsedSeedPreview) &&
+    parsedSeedPreview !== 0 &&
+    parsedSeedPreview % 2 === 0;
 
   return (
-    <div className="px-6 py-8 sm:px-10 border-b transition-colors" style={{ borderColor: "var(--line)" }}>
+    <div
+      className="px-4 py-7 sm:px-10 sm:py-8 border-b transition-colors"
+      style={{ borderColor: "var(--line)" }}
+    >
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between mb-4 gap-2">
         <div>
           <h2 className="text-base font-semibold" style={{ color: "var(--ink)" }}>
@@ -144,8 +235,16 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
         </div>
 
         {/* Mode Switcher Tabs */}
-        <div className="flex gap-6 border-b" style={{ borderColor: "var(--line)" }}>
+        <div
+          role="tablist"
+          aria-label="Data source mode"
+          className="flex gap-6 border-b"
+          style={{ borderColor: "var(--line)" }}
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "generate"}
             onClick={() => setMode("generate")}
             className="text-[13px] pb-2 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
             style={{
@@ -157,6 +256,9 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
             {t.tabBuiltin}
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "upload"}
             onClick={() => setMode("upload")}
             className="text-[13px] pb-2 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
             style={{
@@ -180,25 +282,27 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
             </div>
 
             <div className="border rounded-md overflow-hidden" style={{ borderColor: "var(--line)" }}>
-              {algorithmsList.map((algo) => {
+              {algorithmsList.map((algo, idx) => {
                 const isSelected = selectedAlgorithm === algo;
+                const isLast = idx === algorithmsList.length - 1;
                 return (
-                  <div
+                  <button
                     key={algo}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedAlgorithm(algo)}
-                    className="algo-row grid items-center cursor-pointer transition-all hover:bg-[var(--bg-subtle)] active:bg-[var(--accent-tint)]"
+                    className="w-full text-left grid grid-cols-[3px_1fr_auto] sm:grid-cols-[3px_1fr_120px_135px] items-center cursor-pointer transition-all hover:bg-[var(--bg-subtle)] active:bg-[var(--accent-tint)]"
                     style={{
-                      gridTemplateColumns: "3px 1fr 130px 140px",
-                      padding: "10px 16px 10px 0",
-                      borderBottom: "1px solid var(--line)",
+                      padding: "10px 14px 10px 0",
+                      borderBottom: isLast ? "none" : "1px solid var(--line)",
                       background: isSelected ? "var(--accent-tint)" : "transparent"
                     }}
                   >
-                    <div
+                    <span
                       className="self-stretch"
                       style={{ background: isSelected ? "var(--accent)" : "transparent" }}
                     />
-                    <div
+                    <span
                       className="text-[13px] pl-3.5 transition-all"
                       style={{
                         color: "var(--ink)",
@@ -206,21 +310,27 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                       }}
                     >
                       {getAlgoShortName(algo)}
-                    </div>
-                    <div className="text-[12px] tnum" style={{ color: "var(--ink-faint)" }}>
+                    </span>
+                    <span className="text-[12px] tnum text-right sm:text-left" style={{ color: "var(--ink-faint)" }}>
                       {getAlgoRange(algo)}
-                    </div>
-                    <div className="text-[11.5px] text-right" style={{ color: "var(--ink-faint)" }}>
+                    </span>
+                    <span
+                      className="text-[11.5px] text-right hidden sm:block"
+                      style={{ color: "var(--ink-faint)" }}
+                    >
                       {getAlgoCatShort(algo)}
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>
 
             {/* Algorithm Detail */}
-            <div className="p-4 rounded-md border" style={{ borderColor: "var(--line)", background: "var(--bg-subtle)" }}>
-              <div className="flex justify-between items-baseline mb-1">
+            <div
+              className="p-4 rounded-md border"
+              style={{ borderColor: "var(--line)", background: "var(--bg-subtle)" }}
+            >
+              <div className="flex flex-wrap justify-between items-baseline gap-2 mb-1">
                 <h4 className="text-[13.5px] font-semibold" style={{ color: "var(--ink)" }}>
                   {currentMeta.name}
                 </h4>
@@ -245,6 +355,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                     {Object.keys(LCG_PRESETS).map((key) => (
                       <button
                         key={key}
+                        type="button"
                         onClick={() => handlePresetChange(key)}
                         className="px-2 py-0.5 text-[11px] rounded border transition-all cursor-pointer hover:bg-[var(--bg)]"
                         style={{
@@ -259,60 +370,97 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgMultiplier}</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>
+                        {t.lcgMultiplier}
+                      </label>
                       <input
                         type="number"
+                        step={1}
+                        min={1}
                         value={lcgParams.a}
                         onChange={(e) => {
                           setLcgPreset("custom");
                           setLcgParams({ ...lcgParams, a: Number(e.target.value) });
                         }}
                         className="w-full border rounded px-2.5 py-1 text-xs tnum"
-                        style={{ background: "var(--bg)", borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                        style={{
+                          background: "var(--bg)",
+                          borderColor: "var(--line-strong)",
+                          color: "var(--ink)"
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgIncrement}</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>
+                        {t.lcgIncrement}
+                      </label>
                       <input
                         type="number"
+                        step={1}
+                        min={0}
                         value={lcgParams.c}
                         onChange={(e) => {
                           setLcgPreset("custom");
                           setLcgParams({ ...lcgParams, c: Number(e.target.value) });
                         }}
                         className="w-full border rounded px-2.5 py-1 text-xs tnum"
-                        style={{ background: "var(--bg)", borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                        style={{
+                          background: "var(--bg)",
+                          borderColor: "var(--line-strong)",
+                          color: "var(--ink)"
+                        }}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>{t.lcgModulus}</label>
+                      <label className="block text-[11px] mb-1" style={{ color: "var(--ink-faint)" }}>
+                        {t.lcgModulus}
+                      </label>
                       <input
                         type="number"
+                        step={1}
+                        min={2}
                         value={lcgParams.m}
                         onChange={(e) => {
                           setLcgPreset("custom");
                           setLcgParams({ ...lcgParams, m: Number(e.target.value) });
                         }}
                         className="w-full border rounded px-2.5 py-1 text-xs tnum"
-                        style={{ background: "var(--bg)", borderColor: "var(--line-strong)", color: "var(--ink)" }}
+                        style={{
+                          background: "var(--bg)",
+                          borderColor: "var(--line-strong)",
+                          color: "var(--ink)"
+                        }}
                       />
                     </div>
                   </div>
+
+                  {lcgErrorText && (
+                    <div
+                      className="text-xs px-2.5 py-1.5 rounded"
+                      style={{ background: "var(--fail-tint)", color: "var(--fail)" }}
+                    >
+                      {lcgErrorText}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Dynamic Middle-Square Options */}
               {selectedAlgorithm === "ms" && (
-                <div className="mt-3 pt-3 border-t flex items-center gap-2" style={{ borderColor: "var(--line)" }}>
+                <div
+                  className="mt-3 pt-3 border-t flex flex-wrap items-center gap-2"
+                  style={{ borderColor: "var(--line)" }}
+                >
                   <span className="text-[11px]" style={{ color: "var(--ink-faint)" }}>
                     {t.msDigitsLabel}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {[4, 6, 8, 10].map((d) => (
                       <button
                         key={d}
+                        type="button"
                         onClick={() => setMsDigits(d)}
                         className="px-2.5 py-0.5 text-[11px] rounded border transition-all cursor-pointer"
                         style={{
@@ -337,10 +485,13 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
               {/* Seed Configuration */}
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold" style={{ color: "var(--ink-soft)" }}>
+                  <label
+                    htmlFor="prng-seed-input"
+                    className="text-xs font-semibold"
+                    style={{ color: "var(--ink-soft)" }}
+                  >
                     {t.paramSeedLabel}
                   </label>
-                  {/* Highly tactile Randomize Seed Button with underline & icon */}
                   <button
                     type="button"
                     onClick={handleRandomSeed}
@@ -351,7 +502,15 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                       background: "transparent"
                     }}
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden="true"
+                    >
                       <polyline points="16 3 21 3 21 8" />
                       <line x1="4" y1="20" x2="21" y2="3" />
                       <polyline points="21 16 21 21 16 21" />
@@ -362,9 +521,12 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                   </button>
                 </div>
                 <input
+                  id="prng-seed-input"
                   type="number"
-                  value={seed}
-                  onChange={(e) => setSeed(Number(e.target.value))}
+                  step={1}
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
+                  onBlur={() => commitSeed(seedInput)}
                   className="w-full border rounded-md px-3.5 py-2.5 text-sm tnum font-mono transition-colors"
                   style={{
                     background: "var(--bg)",
@@ -372,19 +534,42 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                     color: "var(--ink)"
                   }}
                 />
+                {showRanduZeroWarning && (
+                  <p
+                    className="text-[11.5px] mt-1.5 px-2.5 py-1.5 rounded"
+                    style={{ background: "var(--fail-tint)", color: "var(--fail)" }}
+                  >
+                    {t.randuZeroSeedNote}
+                  </p>
+                )}
+                {showRanduEvenNote && (
+                  <p
+                    className="text-[11.5px] mt-1.5 px-2.5 py-1.5 rounded"
+                    style={{ background: "var(--accent-tint)", color: "var(--accent)" }}
+                  >
+                    {t.randuEvenSeedNote}
+                  </p>
+                )}
               </div>
 
               {/* Sample Size Configuration */}
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--ink-soft)" }}>
+                <label
+                  htmlFor="prng-sample-input"
+                  className="block text-xs font-semibold mb-1.5"
+                  style={{ color: "var(--ink-soft)" }}
+                >
                   {t.paramSampleLabel}
                 </label>
                 <input
+                  id="prng-sample-input"
                   type="number"
-                  value={sampleCount}
-                  min={100}
-                  max={200000}
-                  onChange={(e) => setSampleCount(Math.max(100, Number(e.target.value)))}
+                  step={1}
+                  value={sampleInput}
+                  min={MIN_SAMPLES}
+                  max={MAX_SAMPLES}
+                  onChange={(e) => setSampleInput(e.target.value)}
+                  onBlur={() => commitSampleCount(sampleInput)}
                   className="w-full border rounded-md px-3.5 py-2.5 text-sm tnum font-mono transition-colors"
                   style={{
                     background: "var(--bg)",
@@ -392,17 +577,23 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
                     color: "var(--ink)"
                   }}
                 />
+                <p className="text-[11px] mt-1" style={{ color: "var(--ink-faint)" }}>
+                  {t.paramSampleHint}
+                </p>
 
                 {/* Tactile Segmented Control Pills */}
                 <div className="flex gap-2 mt-2.5">
                   {[1000, 10000, 50000, 100000].map((cnt) => {
-                    const label = cnt >= 1000 ? `${cnt / 1000}k` : `${cnt}`;
-                    const isActive = sampleCount === cnt;
+                    const label = `${cnt / 1000}k`;
+                    const isActive = Number(sampleInput) === cnt;
                     return (
                       <button
                         key={cnt}
                         type="button"
-                        onClick={() => setSampleCount(cnt)}
+                        onClick={() => {
+                          setSampleCount(cnt);
+                          setSampleInput(String(cnt));
+                        }}
                         className={`flex-1 py-1 px-2 text-xs rounded border transition-all cursor-pointer text-center ${
                           isActive ? "font-bold shadow-xs" : "hover:bg-[var(--bg-subtle)]"
                         }`}
@@ -422,16 +613,9 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
 
             {/* Run Trigger Button */}
             <button
-              onClick={() =>
-                onRunGenerate(
-                  selectedAlgorithm,
-                  seed,
-                  sampleCount,
-                  selectedAlgorithm === "lcg" ? lcgParams : undefined,
-                  selectedAlgorithm === "ms" ? msDigits : undefined
-                )
-              }
-              disabled={isComputing}
+              type="button"
+              onClick={handleTriggerRun}
+              disabled={isComputing || Boolean(lcgErrorText)}
               className="w-full text-white font-semibold py-3.5 px-5 rounded-md text-sm cursor-pointer transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-50 shadow-sm"
               style={{ background: "var(--accent)" }}
             >
@@ -443,7 +627,7 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
         /* Upload External Dataset Mode */
         <div className="py-8 space-y-4">
           <div
-            className="border-2 border-dashed rounded-md p-10 text-center transition-colors"
+            className="border-2 border-dashed rounded-md p-8 sm:p-10 text-center transition-colors"
             style={{ borderColor: "var(--line-strong)", background: "var(--bg-subtle)" }}
           >
             <input
@@ -456,9 +640,21 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
             <label htmlFor="external-data-input" className="cursor-pointer inline-block">
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 border transition-transform hover:scale-105"
-                style={{ background: "var(--accent-tint)", borderColor: "var(--accent)", color: "var(--accent)" }}
+                style={{
+                  background: "var(--accent-tint)",
+                  borderColor: "var(--accent)",
+                  color: "var(--accent)"
+                }}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
@@ -467,14 +663,26 @@ export const GeneratorPanel: React.FC<GeneratorPanelProps> = ({
               <span className="text-sm font-semibold block" style={{ color: "var(--ink)" }}>
                 {t.uploadTitle}
               </span>
-              <span className="text-xs mt-1 block" style={{ color: "var(--ink-faint)" }}>
+              <span className="text-xs mt-1 block max-w-lg mx-auto" style={{ color: "var(--ink-faint)" }}>
                 {t.uploadSubtitle}
               </span>
             </label>
           </div>
 
+          {uploadNotice && (
+            <div
+              className="p-3 rounded-md text-xs"
+              style={{ background: "var(--accent-tint)", color: "var(--accent)" }}
+            >
+              {uploadNotice}
+            </div>
+          )}
+
           {uploadError && (
-            <div className="p-3 rounded-md text-xs" style={{ background: "var(--fail-tint)", color: "var(--fail)" }}>
+            <div
+              className="p-3 rounded-md text-xs"
+              style={{ background: "var(--fail-tint)", color: "var(--fail)" }}
+            >
               {uploadError}
             </div>
           )}

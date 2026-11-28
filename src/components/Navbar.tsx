@@ -23,33 +23,46 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isDark, setIsDark] = useState<boolean>(false);
 
   useEffect(() => {
-    if (typeof document !== "undefined") {
-      const hasDark = document.documentElement.classList.contains("dark");
-      setIsDark(hasDark);
-    }
+    const syncTheme = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    syncTheme();
   }, []);
 
   const toggleTheme = () => {
-    if (typeof document !== "undefined") {
-      const next = !isDark;
-      setIsDark(next);
-      if (next) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
+    const next = !isDark;
+    setIsDark(next);
+    if (next) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+    try {
+      localStorage.setItem("prng-theme", next ? "dark" : "light");
+    } catch {
+      // Ignore storage access restrictions
     }
   };
 
+  const tabs: { id: ActiveTab; label: string }[] = [
+    { id: "generator", label: t.tabGenerator },
+    { id: "duel", label: t.tabDuel },
+    { id: "education", label: t.tabEducation },
+    { id: "about", label: t.tabAbout }
+  ];
+
   return (
-    <header className="flex flex-wrap items-center justify-between px-6 py-4 sm:px-8 border-b transition-colors gap-4" style={{ borderColor: "var(--line)" }}>
+    <header
+      className="flex flex-wrap items-center justify-between px-4 py-4 sm:px-8 border-b transition-colors gap-4"
+      style={{ borderColor: "var(--line)" }}
+    >
       {/* Brand */}
       <div className="flex items-baseline gap-2.5">
         <span className="serif text-xl font-semibold italic" style={{ color: "var(--ink)" }}>
           PRNG Toolkit
         </span>
         <span className="text-[11.5px] font-mono" style={{ color: "var(--ink-faint)" }}>
-          v2.0
+          v2.1
         </span>
         <span
           className="text-xs ml-3 pl-3 border-l hidden md:inline-block"
@@ -61,60 +74,45 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Navigation Tabs & Controls */}
       <div className="flex items-center flex-wrap gap-4 sm:gap-7">
-        <nav className="flex items-center gap-5 sm:gap-7 text-[13.5px]">
-          <button
-            onClick={() => onTabChange("generator")}
-            className="pb-1 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
-            style={{
-              color: activeTab === "generator" ? "var(--ink)" : "var(--ink-soft)",
-              borderBottomColor: activeTab === "generator" ? "var(--accent)" : "transparent",
-              fontWeight: activeTab === "generator" ? 600 : 400
-            }}
-          >
-            {t.tabGenerator}
-          </button>
-          <button
-            onClick={() => onTabChange("duel")}
-            className="pb-1 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
-            style={{
-              color: activeTab === "duel" ? "var(--ink)" : "var(--ink-soft)",
-              borderBottomColor: activeTab === "duel" ? "var(--accent)" : "transparent",
-              fontWeight: activeTab === "duel" ? 600 : 400
-            }}
-          >
-            {t.tabDuel}
-          </button>
-          <button
-            onClick={() => onTabChange("education")}
-            className="pb-1 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
-            style={{
-              color: activeTab === "education" ? "var(--ink)" : "var(--ink-soft)",
-              borderBottomColor: activeTab === "education" ? "var(--accent)" : "transparent",
-              fontWeight: activeTab === "education" ? 600 : 400
-            }}
-          >
-            {t.tabEducation}
-          </button>
-          <button
-            onClick={() => onTabChange("about")}
-            className="pb-1 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
-            style={{
-              color: activeTab === "about" ? "var(--ink)" : "var(--ink-soft)",
-              borderBottomColor: activeTab === "about" ? "var(--accent)" : "transparent",
-              fontWeight: activeTab === "about" ? 600 : 400
-            }}
-          >
-            {t.tabAbout}
-          </button>
+        <nav
+          role="tablist"
+          aria-label="Primary navigation"
+          className="flex items-center flex-wrap gap-4 sm:gap-7 text-[13.5px]"
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onTabChange(tab.id)}
+                className="pb-1 border-b-[2px] transition-all cursor-pointer bg-transparent hover:opacity-80"
+                style={{
+                  color: isActive ? "var(--ink)" : "var(--ink-soft)",
+                  borderBottomColor: isActive ? "var(--accent)" : "transparent",
+                  fontWeight: isActive ? 600 : 400
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-2 border-l pl-4" style={{ borderColor: "var(--line)" }}>
-          {/* Language Switcher Button */}
+        <div
+          className="flex items-center gap-2 border-l pl-4"
+          style={{ borderColor: "var(--line)" }}
+        >
+          {/* Language Switcher */}
           <div
             className="flex items-center border rounded-md p-0.5 text-xs font-medium"
             style={{ borderColor: "var(--line-strong)", background: "var(--bg-subtle)" }}
           >
             <button
+              type="button"
+              aria-pressed={language === "id"}
               onClick={() => onLanguageChange("id")}
               className={`px-2 py-1 rounded transition-all cursor-pointer ${
                 language === "id" ? "font-bold shadow-xs" : "hover:text-[var(--ink)]"
@@ -127,6 +125,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               ID
             </button>
             <button
+              type="button"
+              aria-pressed={language === "en"}
               onClick={() => onLanguageChange("en")}
               className={`px-2 py-1 rounded transition-all cursor-pointer ${
                 language === "en" ? "font-bold shadow-xs" : "hover:text-[var(--ink)]"
@@ -150,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="w-[34px] h-[34px] rounded-md flex items-center justify-center border transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95"
             style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
                 fillRule="evenodd"
                 clipRule="evenodd"
@@ -161,17 +161,35 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Theme Switcher Button */}
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label={t.themeToggle}
+            aria-pressed={isDark}
             className="w-[34px] h-[34px] rounded-md flex items-center justify-center border transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95"
             style={{ borderColor: "var(--line-strong)", color: "var(--ink-soft)" }}
           >
             {isDark ? (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
               </svg>
             ) : (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <circle cx="12" cy="12" r="4.2" />
                 <path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8" />
               </svg>

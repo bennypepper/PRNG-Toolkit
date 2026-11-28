@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { PRNGAlgorithm, LCGParams } from "../lib/prng/algorithms";
-import { WorkerInMessage, WorkerOutMessage, WorkerCompleteMessage } from "../workers/prng.worker";
+import {
+  WorkerInMessage,
+  WorkerOutMessage,
+  WorkerCompleteMessage
+} from "../workers/prng.worker";
 
 export interface UsePRNGWorkerState {
   isComputing: boolean;
@@ -14,6 +18,7 @@ export interface UsePRNGWorkerState {
 
 export function usePRNGWorker() {
   const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef<number>(0);
   const [state, setState] = useState<UsePRNGWorkerState>({
     isComputing: false,
     progress: 0,
@@ -32,6 +37,9 @@ export function usePRNGWorker() {
       const worker = new Worker(new URL("../workers/prng.worker.ts", import.meta.url));
       worker.onmessage = (e: MessageEvent<WorkerOutMessage>) => {
         const msg = e.data;
+        if (msg.requestId !== requestIdRef.current) {
+          return;
+        }
         if (msg.type === "PROGRESS") {
           setState((prev) => ({
             ...prev,
@@ -60,15 +68,14 @@ export function usePRNGWorker() {
         setState((prev) => ({
           ...prev,
           isComputing: false,
-          error: err.message || "Worker thread encountering runtime error",
+          error: err.message || "Worker thread encountered a runtime error.",
           stage: "stageFailed"
         }));
       };
 
       workerRef.current = worker;
       return worker;
-    } catch (err: any) {
-      console.error("Worker initialization error:", err);
+    } catch {
       return null;
     }
   }, []);
@@ -76,6 +83,7 @@ export function usePRNGWorker() {
   useEffect(() => {
     initWorker();
     return () => {
+      requestIdRef.current += 1;
       if (workerRef.current) {
         workerRef.current.terminate();
         workerRef.current = null;
@@ -95,7 +103,17 @@ export function usePRNGWorker() {
       if (!worker) {
         worker = initWorker();
       }
-      if (!worker) return;
+      if (!worker) {
+        setState((prev) => ({
+          ...prev,
+          isComputing: false,
+          error: "Failed to initialize Web Worker.",
+          stage: "stageFailed"
+        }));
+        return;
+      }
+
+      const nextId = ++requestIdRef.current;
 
       setState((prev) => ({
         ...prev,
@@ -107,6 +125,7 @@ export function usePRNGWorker() {
 
       const msg: WorkerInMessage = {
         type: "GENERATE_AND_AUDIT",
+        requestId: nextId,
         algorithm,
         seed,
         count,
@@ -119,12 +138,22 @@ export function usePRNGWorker() {
   );
 
   const auditData = useCallback(
-    (rawNumbers: number[], modulus: number) => {
+    (rawNumbers: number[], modulus: number, datasetLabel?: string) => {
       let worker = workerRef.current;
       if (!worker) {
         worker = initWorker();
       }
-      if (!worker) return;
+      if (!worker) {
+        setState((prev) => ({
+          ...prev,
+          isComputing: false,
+          error: "Failed to initialize Web Worker.",
+          stage: "stageFailed"
+        }));
+        return;
+      }
+
+      const nextId = ++requestIdRef.current;
 
       setState((prev) => ({
         ...prev,
@@ -136,8 +165,10 @@ export function usePRNGWorker() {
 
       const msg: WorkerInMessage = {
         type: "AUDIT_RAW_DATA",
+        requestId: nextId,
         rawNumbers,
-        modulus
+        modulus,
+        datasetLabel
       };
       worker.postMessage(msg);
     },
@@ -145,6 +176,7 @@ export function usePRNGWorker() {
   );
 
   const cancel = useCallback(() => {
+    requestIdRef.current += 1;
     if (workerRef.current) {
       workerRef.current.terminate();
       workerRef.current = null;

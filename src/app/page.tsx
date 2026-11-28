@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { Navbar, ActiveTab } from "../components/Navbar";
 import { ExecutiveScorecard } from "../components/ExecutiveScorecard";
 import { GeneratorPanel } from "../components/GeneratorPanel";
 import { TestResultsList } from "../components/TestResultsList";
 import { NoiseCanvas2D } from "../components/NoiseCanvas2D";
-import { Hyperplane3D } from "../components/Hyperplane3D";
 import { SideBySideDuel } from "../components/SideBySideDuel";
 import { EducationTab } from "../components/EducationTab";
 import { AboutSection } from "../components/AboutSection";
@@ -18,9 +18,58 @@ import {
 } from "../lib/prng/algorithms";
 import { Language, TRANSLATIONS } from "../lib/i18n/translations";
 
+const Hyperplane3D = dynamic(
+  () => import("../components/Hyperplane3D").then((mod) => mod.Hyperplane3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-col h-full justify-between">
+        <div>
+          <div className="h-[42px] mb-3" />
+          <div
+            className="w-full aspect-square rounded border flex items-center justify-center"
+            style={{ background: "var(--canvas)", borderColor: "var(--line)" }}
+          >
+            <span className="text-xs font-mono" style={{ color: "#9BA1A8" }}>
+              Loading WebGL 3D Cube...
+            </span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+);
+
+function subscribeLang(callback: () => void): () => void {
+  window.addEventListener("storage", callback);
+  window.addEventListener("prng-lang-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("prng-lang-change", callback);
+  };
+}
+
+function getLangSnapshot(): Language {
+  try {
+    const saved = localStorage.getItem("prng-lang");
+    if (saved === "id" || saved === "en") return saved;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return "en";
+}
+
+function getLangServerSnapshot(): Language {
+  return "en";
+}
+
 export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("generator");
-  const [language, setLanguage] = useState<Language>("en");
+  const language = useSyncExternalStore(
+    subscribeLang,
+    getLangSnapshot,
+    getLangServerSnapshot
+  );
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<PRNGAlgorithm>("mt19937");
   const [seed, setSeed] = useState<number>(42);
   const [sampleCount, setSampleCount] = useState<number>(10000);
@@ -34,10 +83,23 @@ export default function Home() {
     result,
     error,
     generate,
-    auditData
+    auditData,
+    cancel
   } = usePRNGWorker();
 
   const initialRunRef = useRef(false);
+
+  const handleLanguageChange = (lang: Language) => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang;
+    }
+    try {
+      localStorage.setItem("prng-lang", lang);
+    } catch {
+      // Ignore storage access restrictions
+    }
+    window.dispatchEvent(new Event("prng-lang-change"));
+  };
 
   // Auto-run MT19937 with seed 42 on first load
   useEffect(() => {
@@ -63,11 +125,14 @@ export default function Home() {
     generate(algo, s, count, lcgParams, msDigits);
   };
 
-  const handleRunAuditUploaded = (numbers: number[], modulus: number) => {
-    auditData(numbers, modulus);
+  const handleRunAuditUploaded = (numbers: number[], modulus: number, filename: string) => {
+    auditData(numbers, modulus, filename);
   };
 
-  const currentMeta = t.algoMeta[selectedAlgorithm] || ALGORITHM_METADATA[selectedAlgorithm];
+  const resultSource = result?.source ?? "generator";
+  const displayedAlgo = result?.algorithm ?? selectedAlgorithm;
+  const displayedSeed = result?.seed ?? seed;
+  const currentMeta = t.algoMeta[displayedAlgo] || ALGORITHM_METADATA[displayedAlgo];
 
   return (
     <div
@@ -86,12 +151,13 @@ export default function Home() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           language={language}
-          onLanguageChange={setLanguage}
+          onLanguageChange={handleLanguageChange}
           t={t}
         />
 
         {error && (
           <div
+            role="alert"
             className="p-4 text-xs border-b"
             style={{
               background: "var(--fail-tint)",
@@ -109,11 +175,14 @@ export default function Home() {
             <ExecutiveScorecard
               audit={result?.auditSummary || null}
               numbers={result?.numbers || null}
-              algorithmName={currentMeta?.name || selectedAlgorithm}
-              seed={seed}
+              source={resultSource}
+              algorithmName={currentMeta?.name || displayedAlgo}
+              seed={displayedSeed}
+              datasetLabel={result?.datasetLabel}
               isComputing={isComputing}
               progress={progress}
               stage={stage}
+              onCancel={cancel}
               t={t}
             />
 
@@ -133,36 +202,38 @@ export default function Home() {
 
             {/* 2D & 3D Visualizations */}
             <div
-              className="grid grid-cols-1 md:grid-cols-2 gap-8 px-6 py-8 sm:px-8 border-b"
+              className="grid grid-cols-1 md:grid-cols-2 gap-8 px-4 py-7 sm:px-8 sm:py-8 border-b"
               style={{ borderColor: "var(--line)" }}
             >
               <NoiseCanvas2D
                 numbers={result?.numbers || null}
                 modulus={result?.modulus || ALGORITHM_METADATA[selectedAlgorithm].defaultModulus}
-                algorithmName={currentMeta?.name || selectedAlgorithm}
                 t={t}
               />
               <Hyperplane3D
                 numbers={result?.numbers || null}
                 modulus={result?.modulus || ALGORITHM_METADATA[selectedAlgorithm].defaultModulus}
-                algorithmName={currentMeta?.name || selectedAlgorithm}
                 t={t}
               />
             </div>
 
             {/* Statistical Test Results List */}
-            <TestResultsList tests={result?.auditSummary?.tests || null} t={t} />
+            <TestResultsList
+              key={result?.requestId ?? 0}
+              tests={result?.auditSummary?.tests || null}
+              t={t}
+            />
           </div>
         )}
 
         {activeTab === "duel" && <SideBySideDuel t={t} />}
 
-        {activeTab === "education" && <EducationTab t={t} language={language} />}
+        {activeTab === "education" && <EducationTab language={language} />}
 
         {activeTab === "about" && <AboutSection t={t} />}
       </div>
 
-      {/* Comprehensive Rich Footer */}
+      {/* Footer */}
       <footer
         className="w-full max-w-[1600px] mx-auto mt-8 px-4 sm:px-6 py-6 border-t flex flex-col md:flex-row justify-between items-center gap-4 text-[12.5px] transition-colors"
         style={{
@@ -174,9 +245,7 @@ export default function Home() {
           <span className="serif font-semibold text-sm" style={{ color: "var(--ink)" }}>
             PRNG Toolkit
           </span>
-          <span style={{ color: "var(--ink-faint)" }}>
-            {t.footerCopyright}
-          </span>
+          <span style={{ color: "var(--ink-faint)" }}>{t.footerCopyright}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
@@ -192,7 +261,7 @@ export default function Home() {
             className="inline-flex items-center gap-1.5 font-medium underline underline-offset-4 cursor-pointer hover:opacity-80 transition-opacity"
             style={{ color: "var(--accent)" }}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
                 fillRule="evenodd"
                 clipRule="evenodd"

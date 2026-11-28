@@ -2,18 +2,17 @@
 
 import React from "react";
 import { MathFormula } from "./MathFormula";
-import { Language, Translations } from "../lib/i18n/translations";
+import { Language } from "../lib/i18n/translations";
 
 interface EducationTabProps {
-  t: Translations;
   language: Language;
 }
 
-export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
+export const EducationTab: React.FC<EducationTabProps> = ({ language }) => {
   const isEn = language === "en";
 
   return (
-    <div className="px-6 py-8 sm:px-12 space-y-10 max-w-5xl mx-auto">
+    <div className="px-4 py-8 sm:px-12 space-y-10 max-w-5xl mx-auto">
       {/* Intro Header */}
       <div className="border-b pb-6" style={{ borderColor: "var(--line)" }}>
         <h2 className="serif text-2xl font-semibold mb-2" style={{ color: "var(--ink)" }}>
@@ -45,13 +44,13 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
         </p>
       </div>
 
-      {/* Section 1: Algoritma */}
+      {/* Section 1: Algorithms */}
       <div className="space-y-6">
         <h3
           className="text-base font-semibold border-b pb-2"
           style={{ color: "var(--ink)", borderColor: "var(--line)" }}
         >
-          {isEn ? "1. PRNG Algorithmic Taxonomy" : "1. Anatomi Algoritma PRNG"}
+          {isEn ? "1. PRNG Algorithmic Taxonomy (All 7 Generators)" : "1. Anatomi Algoritma PRNG (7 Generator)"}
         </h3>
 
         {/* Middle Square */}
@@ -61,14 +60,14 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
           </h4>
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn
-              ? "The earliest computational method designed by von Neumann for Monte Carlo simulations of hydrogen bomb dynamics on the ENIAC. An n-digit number is squared, and the middle n digits are extracted as the next pseudo-random number."
-              : "Metode tertua yang dirancang oleh von Neumann untuk simulasi komputasi bom hidrogen pada superkomputer ENIAC. Sebuah bilangan n-digit dikuadratkan, dan n digit tengah diambil sebagai bilangan berikutnya."}
+              ? "The earliest computational method designed by von Neumann for Monte Carlo simulations on the ENIAC. An n-digit number is squared, and the middle n digits are extracted as the next pseudo-random number."
+              : "Metode tertua yang dirancang oleh von Neumann untuk simulasi Monte Carlo pada komputer ENIAC. Sebuah bilangan n-digit dikuadratkan, dan n digit tengah diambil sebagai bilangan berikutnya."}
           </p>
           <div
             className="p-3 rounded border"
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
-            <MathFormula math="X_{n+1} = \text{middle}\left(X_n^2\right)" />
+            <MathFormula math="X_{n+1} = \operatorname{middle}\left(X_n^2\right)" />
           </div>
           <p className="text-xs" style={{ color: "var(--ink-faint)" }}>
             {isEn
@@ -85,7 +84,7 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn
               ? "The most widely implemented linear recurrence in computing history due to modular arithmetic efficiency:"
-              : "Relasi rekursif linier paling populer dalam sejarah komputasi karena kesederhanaan komputasi aritmetika modularnya:"}
+              : "Relasi rekursif linier paling populer dalam sejarah komputasi karena efisiensi aritmetika modularnya:"}
           </p>
           <div
             className="p-3 rounded border"
@@ -132,19 +131,42 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-faint)" }}>
             {isEn
               ? "In 3D coordinate space, triplets do not fill the volume uniformly but collapse into exactly 15 parallel planar sheets (Marsaglia Theorem, 1968)."
-              : "Titik-titik koordinat 3D tidak tersebar secara acak dalam ruang, melainkan terperangkap tepat hanya dalam 15 bidang datar hiperplanar (Teorema Marsaglia, 1968)."}
+              : "Dalam ruang koordinat 3D, triplet tidak tersebar seragam melainkan terperangkap tepat hanya dalam 15 bidang datar paralel (Teorema Marsaglia, 1968)."}
+          </p>
+        </div>
+
+        {/* Xorshift32 */}
+        <div className="space-y-2">
+          <h4 className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
+            D. Xorshift32 (George Marsaglia, 2003)
+          </h4>
+          <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
+            {isEn
+              ? "A compact linear feedback shift-register generator using three bitwise XOR-shift transitions without multiplication:"
+              : "Generator shift-register ringkas berbasis tiga transisi XOR dan bit-shift tanpa perkalian numerik:"}
+          </p>
+          <div
+            className="p-3 rounded border"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
+          >
+            <MathFormula math="x \leftarrow x \oplus (x \ll 13), \quad x \leftarrow x \oplus (x \gg 17), \quad x \leftarrow x \oplus (x \ll 5)" />
+          </div>
+          <p className="text-xs" style={{ color: "var(--ink-faint)" }}>
+            {isEn
+              ? "Achieves full non-zero period 2^32 - 1 at single-cycle speed, though linear over GF(2)."
+              : "Mencapai periode non-nol penuh 2^32 - 1 dengan kecepatan sangat tinggi, namun tetap linier di atas GF(2)."}
           </p>
         </div>
 
         {/* Mersenne Twister */}
         <div className="space-y-2">
           <h4 className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
-            D. Mersenne Twister MT19937 (Makoto Matsumoto &amp; Takuji Nishimura, 1997)
+            E. Mersenne Twister MT19937 (Makoto Matsumoto &amp; Takuji Nishimura, 1997)
           </h4>
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn
-              ? "Scientific industry standard with an astronomical period based on Mersenne prime 2^19937 - 1:"
-              : "Standar industri simulasi ilmiah dengan periode astronomis berdasarkan bilangan prima Mersenne 2^19937 - 1:"}
+              ? "Scientific industry standard with an astronomical period based on Mersenne prime 2^19937 - 1 and 623-dimensional equidistribution:"
+              : "Standar industri simulasi ilmiah dengan periode astronomis berdasarkan bilangan prima Mersenne 2^19937 - 1 serta ekuidistribusi 623 dimensi:"}
           </p>
           <div
             className="p-3 rounded border"
@@ -157,48 +179,53 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
         {/* PCG32 */}
         <div className="space-y-2">
           <h4 className="text-sm font-semibold" style={{ color: "var(--pass)" }}>
-            E. PCG32 (Melissa O&apos;Neill, 2014)
+            F. PCG32 (Melissa O&apos;Neill, 2014)
           </h4>
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn
-              ? "Permuted Congruential Generator combining a 64-bit LCG state with non-linear output permutation functions (XSH-RR). Delivers high statistical quality, compact state footprint, and passes the entire TestU01 BigCrush battery."
-              : "Memadukan LCG 64-bit dengan fungsi permutasi keluaran non-linier (XSH-RR). Menghasilkan kecepatan tinggi dengan jejak memori sangat kecil dan lulus seluruh uji BigCrush."}
+              ? "Permuted Congruential Generator combining a 64-bit LCG state with non-linear XSH-RR output permutation functions. Delivers high statistical quality, compact state footprint, and passes TestU01 BigCrush."
+              : "Permuted Congruential Generator yang memadukan state LCG 64-bit dengan fungsi permutasi keluaran non-linier XSH-RR. Hemat memori, cepat, dan lulus seluruh uji TestU01 BigCrush."}
           </p>
         </div>
 
         {/* Blum Blum Shub */}
         <div className="space-y-2">
           <h4 className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
-            F. Blum Blum Shub (Lenore Blum, Manuel Blum, &amp; Michael Shub, 1986)
+            G. Blum Blum Shub (Lenore Blum, Manuel Blum, &amp; Michael Shub, 1986)
           </h4>
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn
-              ? "Cryptographically secure generator backed by computational reduction to integer factorization hardness:"
-              : "Generator kriptografis dengan bukti keamanan berdasarkan kekerasan faktorisasi bilangan semiprime:"}
+              ? "Cryptographic generator backed by computational reduction to the quadratic residuosity problem, using two safe Blum primes p, q congruent to 3 mod 4:"
+              : "Generator kriptografis berbasis kekerasan masalah residu kuadratik, menggunakan dua prima Blum aman p, q yang kongruen dengan 3 mod 4:"}
           </p>
           <div
             className="p-3 rounded border"
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
-            <MathFormula math="X_{n+1} = X_n^2 \pmod M, \quad M = p \cdot q" />
+            <MathFormula math="X_{n+1} = X_n^2 \pmod M, \quad M = p \cdot q, \quad p \equiv q \equiv 3 \pmod 4" />
           </div>
+          <p className="text-xs" style={{ color: "var(--ink-faint)" }}>
+            {isEn
+              ? "This toolkit uses verified 64-bit safe Blum primes (128-bit M) for interactive speed while preserving an astronomical cycle length; cryptographic deployments require >= 2048-bit moduli."
+              : "Toolkit ini menggunakan prima Blum aman 64-bit terverifikasi (M 128-bit) demi kecepatan interaktif dengan periode sangat panjang; penggunaan kriptografi produksi memerlukan modulus >= 2048-bit."}
+          </p>
         </div>
       </div>
 
-      {/* Section 2: NIST Suite */}
+      {/* Section 2: Statistical Evaluation Suite */}
       <div className="space-y-6">
         <h3
           className="text-base font-semibold border-b pb-2"
           style={{ color: "var(--ink)", borderColor: "var(--line)" }}
         >
           {isEn
-            ? "2. NIST SP 800-22 Statistical Evaluation Protocols"
-            : "2. Protokol Pengujian Statistik NIST SP 800-22"}
+            ? "2. Statistical Hypothesis Suite (NIST SP 800-22 & Classical Tests)"
+            : "2. Protokol Uji Hipotesis Statistik (NIST SP 800-22 & Klasik)"}
         </h3>
         <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
           {isEn
-            ? "The National Institute of Standards and Technology (NIST) establishes formal hypothesis testing batteries to evaluate whether a bit sequence exhibits statistical properties indistinguishable from a true random generator:"
-            : "National Institute of Standards and Technology (NIST) menetapkan standar pengujian hipotesis statistik formal untuk mengevaluasi kualitas deret acak:"}
+            ? "PRNG Toolkit combines four core bit-level tests from NIST Special Publication 800-22 (evaluated at significance level alpha = 0.01) with three classical numerical simulation tests (alpha = 0.05) and Shannon Information Entropy:"
+            : "PRNG Toolkit menggabungkan empat uji biner inti dari NIST Special Publication 800-22 (tingkat signifikansi alpha = 0.01) dengan tiga uji simulasi numerik klasik (alpha = 0.05) serta Entropi Informasi Shannon:"}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -207,15 +234,15 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
             <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
-              {isEn ? "Frequency (Monobit) Test" : "Frequency (Monobit) Test"}
+              1. Frequency (Monobit) Test (NIST 2.1)
             </div>
             <p style={{ color: "var(--ink-soft)" }}>
               {isEn
-                ? "Evaluates whether the proportion of 0s and 1s conforms to the 50:50 theoretical equilibrium."
-                : "Menguji proporsi kemunculan bit 0 dan bit 1 mendekati rasio seimbang 50:50."}
+                ? "Evaluates whether the global proportion of 0s and 1s conforms to the 50:50 equilibrium."
+                : "Menguji proporsi kemunculan bit 0 dan bit 1 secara global mendekati rasio seimbang 50:50."}
             </p>
             <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
-              P-value &gt;= 0.01
+              P-value &gt;= 0.01 (alpha = 0.01)
             </div>
           </div>
 
@@ -224,15 +251,15 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
             <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
-              {isEn ? "Runs Test (Bit Oscillations)" : "Runs Test (Osilasi Bit)"}
+              2. Block Frequency Test (NIST 2.2)
             </div>
             <p style={{ color: "var(--ink-soft)" }}>
               {isEn
-                ? "Analyzes the frequency of alternating runs of identical bits to detect clustering or premature stagnation."
-                : "Menganalisis frekuensi pergantian deretan bit identik berurutan."}
+                ? "Verifies that 1-bit density stays balanced inside every M-bit sub-block (M = 128) via incomplete gamma P-values."
+                : "Memeriksa keseimbangan proporsi bit 1 pada setiap blok M-bit (M = 128) menggunakan fungsi gamma tak lengkap."}
             </p>
             <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
-              P-value &gt;= 0.01
+              P-value &gt;= 0.01 (alpha = 0.01)
             </div>
           </div>
 
@@ -241,15 +268,15 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
             <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
-              {isEn ? "Chi-Square Uniformity Test" : "Chi-Square Uniformity Test"}
+              3. Runs Test (NIST 2.3)
             </div>
             <p style={{ color: "var(--ink-soft)" }}>
               {isEn
-                ? "Compares empirical observations across 10 discrete sub-intervals against uniform distribution expectations."
-                : "Membandingkan frekuensi observasi 10 sub-interval terhadap ekspektasi seragam."}
+                ? "Analyzes the oscillation count of uninterrupted identical-bit runs to detect clustering or overly rigid switching."
+                : "Menganalisis jumlah osilasi untaian bit identik berurutan untuk mendeteksi pengelompokan atau pergantian kaku."}
             </p>
             <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
-              Chi2 &lt;= 16.919 (df = 9)
+              P-value &gt;= 0.01 (alpha = 0.01)
             </div>
           </div>
 
@@ -258,15 +285,66 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
             style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
           >
             <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
-              {isEn ? "Serial Autocorrelation (Lag-1)" : "Serial Autocorrelation (Lag-1)"}
+              4. Cumulative Sums Test (NIST 2.13)
             </div>
             <p style={{ color: "var(--ink-soft)" }}>
               {isEn
-                ? "Detects linear correlation between adjacent sequence elements X(i) and X(i+1)."
-                : "Mendeteksi korelasi linier antara elemen ke-i dan ke-(i+1)."}
+                ? "Tracks the maximum excursion of the +/-1 partial-sum random walk to catch localized bias missed by global counts."
+                : "Mengukur ekskursi maksimum jalan acak kumulatif +1/-1 untuk menangkap drift lokal di awal atau akhir deret."}
             </p>
             <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
-              |Z| &lt;= 1.96
+              P-value &gt;= 0.01 (alpha = 0.01)
+            </div>
+          </div>
+
+          <div
+            className="p-4 rounded border"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
+          >
+            <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
+              5. Chi-Square Uniformity Test (Classical)
+            </div>
+            <p style={{ color: "var(--ink-soft)" }}>
+              {isEn
+                ? "Compares empirical counts across 10 equal sub-intervals of [0, 1) against uniform expectation."
+                : "Membandingkan frekuensi observasi 10 sub-interval [0, 1) terhadap ekspektasi seragam."}
+            </p>
+            <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
+              Chi2 &lt;= 16.919 (df = 9, alpha = 0.05)
+            </div>
+          </div>
+
+          <div
+            className="p-4 rounded border"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
+          >
+            <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
+              6. Serial Autocorrelation Lag-1 (Classical)
+            </div>
+            <p style={{ color: "var(--ink-soft)" }}>
+              {isEn
+                ? "Computes exact Pearson lag-1 correlation r1 between X(i) and X(i+1) with Z = r1 * sqrt(n) and scatter visualization."
+                : "Menghitung korelasi Pearson lag-1 r1 antara X(i) dan X(i+1) dengan Z = r1 * sqrt(n) beserta grafik pencar."}
+            </p>
+            <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
+              |Z| &lt;= 1.96 (alpha = 0.05)
+            </div>
+          </div>
+
+          <div
+            className="p-4 rounded border sm:col-span-2"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--line)" }}
+          >
+            <div className="font-semibold mb-1" style={{ color: "var(--ink)" }}>
+              7. Poker Test, 3-Digit Hands (Classical)
+            </div>
+            <p style={{ color: "var(--ink-soft)" }}>
+              {isEn
+                ? "Groups the leading three decimal digits of each normalized [0, 1) value into multinomial poker hands: all distinct (72%), one pair (27%), and three of a kind (1%)."
+                : "Mengelompokkan tiga digit desimal terdepan dari setiap nilai ternormalisasi [0, 1) ke dalam kategori poker multinomial: semua beda (72%), satu pasang (27%), dan tiga sejenis (1%)."}
+            </p>
+            <div className="font-mono text-[11px] mt-2" style={{ color: "var(--ink-faint)" }}>
+              Chi2 &lt;= 5.9915 (df = 2, alpha = 0.05)
             </div>
           </div>
         </div>
@@ -280,18 +358,20 @@ export const EducationTab: React.FC<EducationTabProps> = ({ t, language }) => {
             {isEn ? "Shannon Information Entropy" : "Entropi Informasi Shannon"}
           </div>
           <div className="py-1">
-            <MathFormula math="H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)" />
+            <MathFormula math="H(X) = -\sum_{i=1}^{256} P(x_i) \log_2 P(x_i)" />
           </div>
           <p className="text-xs leading-relaxed" style={{ color: "var(--ink-soft)" }}>
             {isEn ? (
               <>
-                For 8-bit symbol streams, the theoretical maximum entropy of a pure uniform source is{" "}
+                Calculated over packed 8-bit symbols from the unbiased extracted bitstream. The
+                theoretical maximum for an ideal uniform byte stream is{" "}
                 <strong>8.0000 bits per byte</strong>.
               </>
             ) : (
               <>
-                Untuk aliran data byte biner (8-bit per simbol), nilai entropi teoritis maksimum
-                sempurna adalah <strong>8.0000 bit per byte</strong>.
+                Dihitung dari simbol 8-bit yang dikemas langsung dari bitstream tanpa bias padding.
+                Nilai maksimum teoretis untuk aliran byte seragam ideal adalah{" "}
+                <strong>8.0000 bit per byte</strong>.
               </>
             )}
           </p>

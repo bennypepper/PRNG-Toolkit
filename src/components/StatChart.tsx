@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Chart,
   CategoryScale,
@@ -12,11 +12,17 @@ import {
   Tooltip,
   Legend,
   BarController,
-  LineController
+  LineController,
+  ScatterController
 } from "chart.js";
+import {
+  HistogramChartData,
+  PokerChartData,
+  ScatterChartData,
+  TestChartData
+} from "../lib/stats/tests";
 import { Translations } from "../lib/i18n/translations";
 
-// Register Chart.js components once
 Chart.register(
   CategoryScale,
   LinearScale,
@@ -27,18 +33,33 @@ Chart.register(
   Tooltip,
   Legend,
   BarController,
-  LineController
+  LineController,
+  ScatterController
 );
 
 interface StatChartProps {
   type: "histogram" | "poker-distribution" | "scatter";
-  data: any;
+  data: TestChartData;
   t?: Translations;
 }
 
 export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
+  const [themeVersion, setThemeVersion] = useState<number>(0);
+
+  // React to light/dark theme class toggles on <html>
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const observer = new MutationObserver(() => {
+      setThemeVersion((v) => v + 1);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -46,40 +67,48 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
 
     if (chartInstanceRef.current) {
       chartInstanceRef.current.destroy();
+      chartInstanceRef.current = null;
     }
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    if (type === "histogram") {
-      // Chi-Square 10-bin histogram
-      const bins = data.bins || [];
-      const labels = bins.length > 0
-        ? bins.map((b: any) => b.interval || `Bin ${b.bin}`)
-        : (data.labels || []);
-      const observed = bins.length > 0 ? bins.map((b: any) => b.observed || 0) : (data.observed || []);
-      const expected = bins.length > 0 ? bins.map((b: any) => b.expected || 0) : (data.expected || []);
+    const isDark = document.documentElement.classList.contains("dark");
+    const legendColor = isDark ? "#CBD5E1" : "#334155";
+    const tickColor = isDark ? "#9BA1A8" : "#5B6066";
+    const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(22, 24, 26, 0.08)";
+    const tooltipBg = isDark ? "#15171A" : "#16181A";
+    const tooltipBorder = isDark ? "rgba(255, 255, 255, 0.17)" : "#334155";
 
+    const barAccentBg = isDark ? "rgba(127, 168, 219, 0.78)" : "rgba(31, 58, 95, 0.78)";
+    const barAccentBorder = isDark ? "#7FA8DB" : "#1F3A5F";
+    const barPassBg = isDark ? "rgba(99, 192, 140, 0.75)" : "rgba(30, 123, 77, 0.75)";
+    const barPassBorder = isDark ? "#63C08C" : "#1E7B4D";
+    const expectedBg = isDark ? "rgba(155, 161, 168, 0.25)" : "rgba(91, 96, 102, 0.22)";
+    const expectedBorder = isDark ? "#9BA1A8" : "#5B6066";
+
+    if (type === "histogram") {
+      const hist = data as HistogramChartData;
       chartInstanceRef.current = new Chart(ctx, {
         type: "bar",
         data: {
-          labels,
+          labels: hist.labels,
           datasets: [
             {
               label: t?.chartObservedFreq || "Observed Frequency",
-              data: observed,
-              backgroundColor: "rgba(59, 130, 246, 0.75)",
-              borderColor: "rgb(59, 130, 246)",
+              data: hist.observed,
+              backgroundColor: barAccentBg,
+              borderColor: barAccentBorder,
               borderWidth: 1,
-              borderRadius: 4
+              borderRadius: 3
             },
             {
               label: t?.chartExpectedFreq || "Theoretical Expected Frequency",
-              data: expected,
-              backgroundColor: "rgba(148, 163, 184, 0.25)",
-              borderColor: "rgb(148, 163, 184)",
+              data: hist.expected,
+              backgroundColor: expectedBg,
+              borderColor: expectedBorder,
               borderWidth: 1,
-              borderRadius: 4
+              borderRadius: 3
             }
           ]
         },
@@ -88,34 +117,31 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
           maintainAspectRatio: false,
           plugins: {
             legend: {
-              labels: { color: "#cbd5e1", font: { size: 11 } }
+              labels: { color: legendColor, font: { size: 11 } }
             },
             tooltip: {
-              backgroundColor: "#0f172a",
-              borderColor: "#334155",
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
               borderWidth: 1
             }
           },
           scales: {
             x: {
-              grid: { color: "rgba(51, 65, 85, 0.3)" },
-              ticks: { color: "#94a3b8", font: { size: 10 } }
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
             },
             y: {
-              grid: { color: "rgba(51, 65, 85, 0.3)" },
-              ticks: { color: "#94a3b8", font: { size: 10 } }
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
             }
           }
         }
       });
     } else if (type === "poker-distribution") {
-      // Poker hand distribution
-      let labels = data.categories || (data.hands ? data.hands.map((h: any) => h.category) : []);
-      if (t) {
-        labels = [t.pokerCategoryAllDiff, t.pokerCategoryOnePair, t.pokerCategoryThreeKind];
-      }
-      const observed = data.observed || (data.hands ? data.hands.map((h: any) => h.observed) : []);
-      const expected = data.expected || (data.hands ? data.hands.map((h: any) => h.expected) : []);
+      const poker = data as PokerChartData;
+      const labels = t
+        ? [t.pokerCategoryAllDiff, t.pokerCategoryOnePair, t.pokerCategoryThreeKind]
+        : ["All Distinct (72%)", "One Pair (27%)", "Three of a Kind (1%)"];
 
       chartInstanceRef.current = new Chart(ctx, {
         type: "bar",
@@ -124,19 +150,19 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
           datasets: [
             {
               label: t?.chartObservedCombo || "Observed Combinations",
-              data: observed,
-              backgroundColor: "rgba(16, 185, 129, 0.75)",
-              borderColor: "rgb(16, 185, 129)",
+              data: poker.observed,
+              backgroundColor: barPassBg,
+              borderColor: barPassBorder,
               borderWidth: 1,
-              borderRadius: 4
+              borderRadius: 3
             },
             {
               label: t?.chartExpectedCombo || "Theoretical Expectation",
-              data: expected,
-              backgroundColor: "rgba(148, 163, 184, 0.25)",
-              borderColor: "rgb(148, 163, 184)",
+              data: poker.expected,
+              backgroundColor: expectedBg,
+              borderColor: expectedBorder,
               borderWidth: 1,
-              borderRadius: 4
+              borderRadius: 3
             }
           ]
         },
@@ -145,22 +171,84 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
           maintainAspectRatio: false,
           plugins: {
             legend: {
-              labels: { color: "#cbd5e1", font: { size: 11 } }
+              labels: { color: legendColor, font: { size: 11 } }
             },
             tooltip: {
-              backgroundColor: "#0f172a",
-              borderColor: "#334155",
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
               borderWidth: 1
             }
           },
           scales: {
             x: {
-              grid: { color: "rgba(51, 65, 85, 0.3)" },
-              ticks: { color: "#94a3b8", font: { size: 9 }, maxRotation: 30 }
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 }, maxRotation: 20 }
             },
             y: {
-              grid: { color: "rgba(51, 65, 85, 0.3)" },
-              ticks: { color: "#94a3b8", font: { size: 10 } }
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
+            }
+          }
+        }
+      });
+    } else if (type === "scatter") {
+      const scatter = data as ScatterChartData;
+      chartInstanceRef.current = new Chart(ctx, {
+        type: "scatter",
+        data: {
+          datasets: [
+            {
+              label: t?.chartScatterDataset || "Consecutive Pairs (Xi, Xi+1)",
+              data: scatter.points,
+              backgroundColor: isDark
+                ? "rgba(127, 168, 219, 0.55)"
+                : "rgba(31, 58, 95, 0.55)",
+              borderColor: "transparent",
+              pointRadius: 2,
+              pointHoverRadius: 3.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: {
+              labels: { color: legendColor, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              type: "linear",
+              min: 0,
+              max: 1,
+              title: {
+                display: true,
+                text: t?.chartLagX || "Xi (Normalized)",
+                color: tickColor,
+                font: { size: 10 }
+              },
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
+            },
+            y: {
+              type: "linear",
+              min: 0,
+              max: 1,
+              title: {
+                display: true,
+                text: t?.chartLagY || "Xi+1 (Normalized)",
+                color: tickColor,
+                font: { size: 10 }
+              },
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
             }
           }
         }
@@ -173,7 +261,7 @@ export const StatChart: React.FC<StatChartProps> = ({ type, data, t }) => {
         chartInstanceRef.current = null;
       }
     };
-  }, [type, data, t]);
+  }, [type, data, t, themeVersion]);
 
   return (
     <div className="w-full h-56 relative my-2">

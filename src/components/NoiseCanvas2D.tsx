@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { extractBitStream } from "../lib/stats/tests";
 import { Translations } from "../lib/i18n/translations";
 
 interface NoiseCanvas2DProps {
   numbers: number[] | null;
   modulus: number;
-  algorithmName: string;
   t: Translations;
 }
 
 export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
   numbers,
   modulus,
-  algorithmName,
   t
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -47,13 +46,14 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
       return;
     }
 
+    const safeMod = modulus > 0 ? modulus : 4294967296;
+    const isFloat = safeMod === 1;
     const numLen = numbers.length;
-    const isFloat = modulus === 1;
 
     if (renderMode === "grayscale") {
       for (let i = 0; i < totalPixels; i++) {
         const val = numbers[i % numLen];
-        const norm = isFloat ? val : val / modulus;
+        const norm = isFloat ? val : val / safeMod;
         const gray = Math.floor(Math.max(0, Math.min(1, norm)) * 255);
         const idx = i * 4;
         data[idx] = gray;
@@ -62,26 +62,26 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
         data[idx + 3] = 255;
       }
     } else {
-      let numIdx = 0;
-      let bitOffset = 0;
-      let currentWord = numbers[0];
+      // Only extract enough samples to cover totalPixels bits without wasted work
+      const neededSamples = Math.min(numLen, Math.ceil(totalPixels / 8) + 1);
+      const rawSlice = numbers.slice(0, neededSamples);
+      const normSlice = new Array<number>(rawSlice.length);
+      for (let i = 0; i < rawSlice.length; i++) {
+        normSlice[i] = isFloat ? rawSlice[i] : rawSlice[i] / safeMod;
+      }
+      const { bits } = extractBitStream(rawSlice, normSlice, safeMod);
+      const bitLen = bits.length;
 
-      for (let i = 0; i < totalPixels; i++) {
-        if (bitOffset >= 32) {
-          bitOffset = 0;
-          numIdx = (numIdx + 1) % numLen;
-          currentWord = numbers[numIdx];
+      if (bitLen > 0) {
+        for (let i = 0; i < totalPixels; i++) {
+          const bit = bits[i % bitLen];
+          const gray = bit === 1 ? 240 : 15;
+          const idx = i * 4;
+          data[idx] = gray;
+          data[idx + 1] = gray;
+          data[idx + 2] = gray;
+          data[idx + 3] = 255;
         }
-
-        const bit = (currentWord >>> bitOffset) & 1;
-        bitOffset++;
-
-        const gray = bit === 1 ? 240 : 15;
-        const idx = i * 4;
-        data[idx] = gray;
-        data[idx + 1] = gray;
-        data[idx + 2] = gray;
-        data[idx + 3] = 255;
       }
     }
 
@@ -93,7 +93,7 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
   return (
     <div className="flex flex-col h-full justify-between">
       <div>
-        <div className="flex justify-between items-baseline mb-3 gap-2">
+        <div className="flex flex-wrap justify-between items-baseline mb-3 gap-2">
           <div>
             <h3 className="text-[15px] font-semibold mb-0.5" style={{ color: "var(--ink)" }}>
               {t.noiseTitle}
@@ -105,6 +105,7 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
 
           <div className="flex gap-1.5 text-xs shrink-0">
             <button
+              type="button"
               onClick={() => setRenderMode(renderMode === "grayscale" ? "binary" : "grayscale")}
               className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-medium"
               style={{
@@ -115,6 +116,7 @@ export const NoiseCanvas2D: React.FC<NoiseCanvas2DProps> = ({
               {t.noiseBtnToggle(renderMode)}
             </button>
             <button
+              type="button"
               onClick={() => setResolution(resolution === 256 ? 512 : 256)}
               className="border px-2.5 py-1 rounded transition-all cursor-pointer hover:bg-[var(--bg-subtle)] active:scale-95 font-mono"
               style={{
