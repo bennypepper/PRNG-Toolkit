@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="docs/screenshots/workbench.png" alt="PRNG Toolkit Generator and Statistical Audit" width="49%" />
+  <img src="docs/screenshots/duel-dark.png" alt="PRNG Toolkit Side-by-Side Duel Comparison" width="49%" />
+</p>
+
 # PRNG Toolkit: The Science of Chaos
 
 High-performance pseudo-random number generator simulation, Marsaglia 3D hyperplane lattice visualizer, and statistical hypothesis testing suite (NIST SP 800-22 core tests and classical simulation diagnostics).
